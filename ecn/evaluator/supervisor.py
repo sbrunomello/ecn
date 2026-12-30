@@ -44,9 +44,17 @@ def package(path):
 
 class Worker:
     def __init__(
-        self, path, method, phase, checkpoint=None, seconds=1800, audit_sink=None
+        self,
+        path,
+        method,
+        phase,
+        checkpoint=None,
+        seconds=1800,
+        audit_sink=None,
+        launcher=launch,
     ):
         self.path = path.resolve()
+        self.launcher = launcher
         self.init = dict(
             method=method,
             phase=phase,
@@ -69,7 +77,7 @@ class Worker:
         if self.seconds <= 0:
             raise TimeoutError("learner deadline")
         self.started = monotonic()
-        self.process = launch(self.path)
+        self.process = self.launcher(self.path)
         self.timer = Timer(self.seconds, self._expire)
         self.timer.start()
         try:
@@ -77,6 +85,8 @@ class Worker:
                 from .windows import Job
 
                 self.job = Job(self.process)
+                if hasattr(self.process, "resume"):
+                    self.process.resume()
             require(
                 self._request(self.init) == {"ready": True},
                 "worker rejected initialization",
@@ -93,14 +103,16 @@ class Worker:
     def abort(self):
         if self.timer:
             self.timer.cancel()
-        if self.process:
+        if self.job:
+            self.job.close()
+            self.job = None
+        if self.process and not self.process.stdout.closed:
             self.process.kill()
             self.process.wait()
             self.process.stdin.close()
             self.process.stdout.close()
-        if self.job:
-            self.job.close()
-            self.job = None
+        if self.process and hasattr(self.process, "resume") and self.process._handle:
+            self.process.__exit__()
 
     def resources(self):
         stats = self.job.resources() if self.job else {}

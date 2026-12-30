@@ -3,28 +3,50 @@
 from statistics import mean
 from hashlib import sha256
 from io import BytesIO
+from contextlib import ExitStack
 import json
 from time import monotonic
 from ecn.learner.wire import encode, require
-from .session import episode
-from .supervisor import Worker
+from .session import episode, append
+from .job import commit
+from ecn.analysis import reproduce
+from .supervisor import Worker, launch
 from .world import World
 from math import isfinite, log2
 from .world import Stream
 from .budget import ledger
 
 
-def locality(package, master, trained, plan):
+def locality(package, master, trained, plan, output=None, launchers=None):
     """Pair identical micro episodes in the prescribed alternating execution order."""
+    with ExitStack() as stack:
+        logs = {}
+        audits = {}
+        for method in ("ECN", "A2"):
+            if output:
+                output[method].mkdir(parents=True)
+                logs[method] = stack.enter_context(
+                    (output[method] / "micro.jsonl").open("x+b")
+                )
+                audits[method] = stack.enter_context(
+                    (output[method] / "audit.jsonl").open("xb")
+                )
+            else:
+                logs[method] = BytesIO()
+                audits[method] = BytesIO()
+        return _locality(
+            package, master, trained, plan, logs, audits, output, launchers or {}
+        )
+
+
+def _locality(package, master, trained, plan, logs, audits, output, launchers):
     original = json.loads(trained)
     require(original["method"] == "ECN" and original["closed"])
     states = {}
-    logs = {}
     resources = {}
     worlds = {method: World(master) for method in ("ECN", "A2")}
     for method in worlds:
         states[method] = encode(dict(original, method=method))
-        logs[method] = BytesIO()
         resources[method] = dict(
             learner_cpu=0.0, learner_wall=0.0, learner_rss=0, elapsed=0.0
         )
@@ -45,6 +67,8 @@ def locality(package, master, trained, plan):
                 "frozen",
                 states[method],
                 seconds=1800 - usage["learner_wall"],
+                audit_sink=lambda record: append(audits[method], record),
+                launcher=launchers.get(method, launch),
             ) as worker:
                 episode(
                     worlds[method],
@@ -56,30 +80,40 @@ def locality(package, master, trained, plan):
                     denominator=denominator,
                 )
                 states[method] = worker.checkpoint()
+                if output:
+                    commit(output[method] / f"micro-{index}.json", states[method])
             usage["elapsed"] += monotonic() - start
             usage["learner_wall"] += worker.usage["learner_wall"]
             usage["learner_cpu"] += worker.usage.get("learner_cpu", 0)
             usage["learner_rss"] = max(
                 usage["learner_rss"], worker.usage.get("learner_rss", 0)
             )
-        require(logs["ECN"].getvalue() == logs["A2"].getvalue(), "micro scan mismatch")
+        require(read_log(logs["ECN"]) == read_log(logs["A2"]), "micro scan mismatch")
     require(cell is not None, "empty micro cell")
     results = []
     for method, state in states.items():
         final = json.loads(state)
         require(final["state"] == original["state"], "micro learning")
-        trace = logs[method].getvalue()
+        trace = read_log(logs[method])
+        scores = reproduce(trace.splitlines())
         results.append(
             dict(
                 method=method,
-                events=len(trace.splitlines()) // 130 * 32,
+                **scores,
                 graph_reads=final["graph_reads"] - original.get("graph_reads", 0),
                 trace_sha256=sha256(trace).hexdigest(),
                 bytes=len(trace),
                 **resources[method],
             )
         )
+        if output:
+            commit(output[method] / "summary.json", encode(results[-1]))
     return results
+
+
+def read_log(log):
+    log.seek(0)
+    return log.read()
 
 
 def shuffled_loss(master, forecasts, labels):

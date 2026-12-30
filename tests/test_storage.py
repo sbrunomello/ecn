@@ -3,10 +3,20 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from ecn.evaluator.archive import archive_file, restore_file
-from ecn.evaluator.manifest import load_pilot
+from ecn.evaluator.manifest import load_pilot, draw_table
 
 
 class Storage(unittest.TestCase):
+    def test_mock_draw(self):
+        samples = iter(bytes([i]) * 32 for i in range(1, 5))
+        table = draw_table(lambda n: next(samples))
+        self.assertEqual(
+            load_pilot(table, sha256(table).hexdigest()),
+            tuple(bytes([i]) * 32 for i in range(1, 5)),
+        )
+        with self.assertRaises(ValueError):
+            draw_table(lambda n: bytes([1]) * n)
+
     def test_seed_table(self):
         data = b"".join(f"pilot\t{i}\t{i + 1:064x}\n".encode() for i in range(4))
         self.assertEqual(len(load_pilot(data, sha256(data).hexdigest())), 4)

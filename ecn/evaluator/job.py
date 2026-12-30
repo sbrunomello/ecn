@@ -12,7 +12,7 @@ from ecn.analysis import reproduce, scored
 from ecn.learner.wire import encode, require
 from .budget import check
 from .session import episode, append
-from .supervisor import Worker
+from .supervisor import Worker, launch
 from .world import World
 
 
@@ -160,7 +160,7 @@ def summarize(path, audit_path):
     return result
 
 
-def run_job(package, method, master, plan, directory, rename=False):
+def run_job(package, method, master, plan, directory, rename=False, launcher=launch):
     """Development transport. Pilot launch remains subject to host approval."""
     directory.mkdir(parents=True)
     started = monotonic()
@@ -206,6 +206,7 @@ def run_job(package, method, master, plan, directory, rename=False):
                         checkpoint,
                         seconds=1800 - elapsed,
                         audit_sink=record,
+                        launcher=launcher,
                     ) as worker,
                 ):
                     for _, index, _ in episodes:

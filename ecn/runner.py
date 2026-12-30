@@ -105,15 +105,14 @@ def main():
     if args.command == "confirm":
         parser.error("confirmation requires a separate owner-approved goal")
     if args.command == "pilot":
-        from .evaluator.preflight import canary
+        from .evaluator.launch import launch_pilot
 
-        if not canary():
-            parser.error(
-                "pilot blocked: learner could read the synthetic private canary"
-            )
-        parser.error(
-            "pilot blocked pending approved host, verified OS isolation, supervisor and archives"
-        )
+        try:
+            root = launch_pilot(args.config, args.manifest)
+        except (ValueError, OSError, RuntimeError) as exc:
+            parser.error(f"pilot stopped: {exc}")
+        print(root)
+        return
     if args.command == "process-smoke":
         from .evaluator.job import run_job, small_schedule
         from .evaluator.supervisor import package

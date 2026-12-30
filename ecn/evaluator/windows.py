@@ -1,6 +1,9 @@
 """Windows development resource limits. Attach before sending learner input."""
 
 import ctypes as ct
+from contextlib import contextmanager
+from time import monotonic, process_time
+from .budget import check
 from ctypes import wintypes as wt
 
 from .budget import LIMITS
@@ -63,6 +66,26 @@ close = api(kernel, "CloseHandle", [handle])
 affinity = api(kernel, "GetProcessAffinityMask", [handle, pointer, pointer])
 times = api(kernel, "GetProcessTimes", [handle, pointer, pointer, pointer, pointer])
 memory = api(psapi, "GetProcessMemoryInfo", [handle, pointer, dword])
+current = api(kernel, "GetCurrentProcess", [], handle)
+available = api(kernel, "GlobalMemoryStatusEx", [pointer])
+set_mask = api(kernel, "SetProcessAffinityMask", [handle, size])
+
+
+class MemoryStatus(ct.Structure):
+    _fields_ = [
+        ("length", dword),
+        ("load", dword),
+        ("total", ct.c_uint64),
+        ("free", ct.c_uint64),
+        ("rest", ct.c_uint64 * 5),
+    ]
+
+
+def host_resources():
+    stats = MemoryStatus()
+    stats.length = ct.sizeof(stats)
+    checked(available(ct.byref(stats)))
+    return dict(logical_cpus=mask(current()).bit_count(), available_bytes=stats.free)
 
 
 def checked(value):
@@ -75,6 +98,38 @@ def mask(process):
     allowed, system = size(), size()
     checked(affinity(process, ct.byref(allowed), ct.byref(system)))
     return allowed.value
+
+
+def peak_rss(process):
+    stats = Memory()
+    stats.cb = ct.sizeof(stats)
+    checked(memory(process, ct.byref(stats), stats.cb))
+    return stats.peak
+
+
+@contextmanager
+def supervisor_limits():
+    process = current()
+    previous = mask(process)
+    first = previous & -previous
+    remainder = previous ^ first
+    if not remainder:
+        raise ValueError("two CPUs required")
+    checked(set_mask(process, first))
+    try:
+        yield remainder & -remainder
+    finally:
+        checked(set_mask(process, previous))
+
+
+def supervisor_usage(start, cpu):
+    usage = dict(
+        supervisor_rss=peak_rss(current()),
+        supervisor_cpu=process_time() - cpu,
+        job_wall=monotonic() - start,
+    )
+    check(**usage)
+    return usage
 
 
 class Job:
@@ -96,9 +151,6 @@ class Job:
             raise
 
     def resources(self):
-        stats = Memory()
-        stats.cb = ct.sizeof(stats)
-        checked(memory(self.process, ct.byref(stats), stats.cb))
         created, exited, system, user = ticks(), ticks(), ticks(), ticks()
         checked(
             times(
@@ -110,7 +162,7 @@ class Job:
             )
         )
         return dict(
-            learner_rss=stats.peak,
+            learner_rss=peak_rss(self.process),
             learner_cpu=(system.value + user.value) / 1e7,
             cpus=mask(self.process).bit_count(),
         )

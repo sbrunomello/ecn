@@ -4,6 +4,14 @@ from hashlib import sha256
 import re
 
 
+def draw_table(random_bytes):
+    table = b"".join(
+        f"pilot\t{i}\t{random_bytes(32).hex()}\n".encode("ascii") for i in range(4)
+    )
+    load_pilot(table, sha256(table).hexdigest())
+    return table
+
+
 def load_pilot(raw, commitment):
     if sha256(raw).hexdigest() != commitment:
         raise ValueError("seed commitment mismatch")

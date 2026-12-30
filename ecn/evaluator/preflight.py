@@ -20,7 +20,7 @@ else:
 """
 
 
-def canary():
+def canary(launcher=launch):
     with TemporaryDirectory() as root:
         path = Path(root)
         private = path / "private"
@@ -31,14 +31,16 @@ def canary():
         package.parent.mkdir()
         with ZipFile(package, "x") as archive:
             archive.writestr("__main__.py", PROBE)
-        with launch(package) as process:
+        with launcher(package) as process:
             job = None
             try:
                 if sys.platform == "win32":
                     from .windows import Job
 
                     job = Job(process)
-                data, _ = process.communicate((str(sample) + "\n").encode(), timeout=5)
+                    if hasattr(process, "resume"):
+                        process.resume()
+                data, _ = process.communicate((str(sample) + "\n").encode(), timeout=30)
                 if process.returncode != 0 or data.strip() not in (
                     b"denied",
                     b"readable",
@@ -46,10 +48,10 @@ def canary():
                     raise RuntimeError("invalid probe response")
                 return data.strip() == b"denied"
             finally:
-                if process.poll() is None:
-                    process.kill()
                 if job:
                     job.close()
+                if process.poll() is None:
+                    process.kill()
 
 
 if __name__ == "__main__":

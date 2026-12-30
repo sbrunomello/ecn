@@ -43,3 +43,29 @@ T08/T10 exercise locality using the saved ECN checkpoint and a dedicated fixed s
 ## Offline evidence verification
 
 T09 verifies the public log against its committed digest and the input fingerprint, then independently reconstructs every phase score. Require matching job membership, split identities, complete public traces, exact resource accounting and verified copies before pilot analysis. Keep an explicit planned execution matrix including A0's alias and unstarted jobs. A failed conformance or preflight stops launch before accessing the private table.
+
+## Pilot coordination increment
+
+The evaluator schedules the physical IDs in ledger order, with one combined operation for each alternating micro pair. A0 inherits B1's physical record. A completed job must have an independently verified public journal, two decoded copies, a storage manifest and a terminal ledger entry. The evaluator retains a failed prefix, reports both members of an interrupted pair and leaves later IDs unstarted. A group is charged once per physical ID. The pilot launcher must validate the approved host and reservations before opening the private table. A development fixture can use two temporary directories for a format test only.
+
+This increment tests all 92 IDs with a synthetic scheduler, then uses real supervised processes on the public fixture for the diagnostic and archive paths. Require the complete frozen and adaptive input fingerprints, exact scan and renaming controls, offline shuffled scoring and an explicit failure record for missing or corrupt bytes. Never draw private masters in these tests. A successful fixture cannot substitute for operating approval.
+
+## Windows restricted-process development test
+
+T04 candidate for Windows only. The first attempt to derive a fresh SID without registering a profile failed with WinError 2 at process creation. Use a new randomly named temporary profile and remove only this test-owned profile after closing its handles. Stage a read-only interpreter and learner package in an isolated temporary directory. Restrict the child to the three stream handles and no AppContainer capabilities. Attach the resource job before resuming the suspended child. Use a separate synthetic probe to check its token and private-file denial. Require a successful B0 episode with independent trace parity. The test may change ACLs only on its own temporary files. It does not select a pilot host or approve any archive. If the test cannot start, preserve the Windows error and reject this backend until repaired.
+
+## Launch authorization
+
+T00/T04/T10. The pilot launcher accepts a separate owner-provided operational manifest. It binds the selected machine, absolute staging path, two independently reserved destinations, reservation identifiers and the private seed path and commitment. The approved profile requires a successful AppContainer probe, verified token, 2 GiB available RAM, two available logical CPUs and the standard 96 GiB per archive plus 8 GiB staging. No measured alternative is assumed. Probe both destinations with a synthetic lossless round trip. After preflight only, read the table, verify the commitment and archive it under restricted owner paths. A different host or reduced reservation needs separate review.
+
+Test the gate with missing and invalid approvals, same-volume destinations and a failed capability check. Require an untouched seed file on every failed preflight. Use a fresh AppContainer per physical job and per micro variant. The development smoke run can use a local archive pair for format validation. Its results stay in the conformance cohort.
+
+The custodian may supply an existing committed table or explicitly request a new draw in the owner manifest. For the latter, use the literal commitment value "draw" and a new private table path. Draw four OS-random masters only after all operational gates pass. Write the canonical private table exclusively and publish its digest before constructing any world. Reject a duplicate draw, a zero master or an existing table. Conformance uses a mock entropy source for this branch.
+
+The Windows supervisor measures its own peak working set and CPU and binds its current process to one allowed CPU. Assign the learner a different allowed CPU in its job object. Restore the supervisor affinity at the end of the controlled run. Use a canonical profile digest independent of line endings. Conformance measurements are segregated from the four-world pilot. Aggregate elapsed and CPU once for each physical ID, including measured costs for each interleaved micro variant.
+
+Program-level evidence must survive staging removal. Verify the ordered file manifest for both destinations, restore one physical job at a time and independently compare the scores and checkpoint digests. Reconstruct the paired summary and the ECN history from restored bytes. Keep ancillary output and budget inputs in both archives, distinct from the private seed table. Preflight probes use temporary files only. A failed preflight cannot start a job.
+
+### Proposed capacity alternative
+
+The standard 96 GiB reservation remains the default. The [measured proposal](../../evidence/goal-02/CAPACITY.md) requires an explicit owner decision. The evaluator accepts a measured plan only when the owner manifest includes the reviewed plan digest and an approval reference. Reserve 16 GiB per independent archive, 8 GiB staging and 4 GiB of each archive for ancillary output. Before each group, require sufficient uncompressed capacity for its entire worst-case allocation. Track raw bytes, stored bytes and manifests. Stop before a group that cannot fit, and record all outstanding IDs. A smaller plan never changes the job limits, schedules or acceptance criteria.

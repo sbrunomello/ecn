@@ -39,7 +39,7 @@ Each run consumes 256 fit events, 256 inner events, 32 frozen events and 512 ada
 | trained.json | 8e92739483df29b19fb21e9e742ef22396803bfd0b284d4ef28965ce52d1c29d |
 | final.json | b81292784fffaac496692ea2bb3ce1f8451d940f3b495571516a10a6e39c305d |
 
-The pilot and confirmation commands currently terminate before reading a manifest. These checks verify the refusal path. The pilot launcher needs a real supervised execution backend after host selection.
+The original pilot command terminated before reading a manifest. The current launcher requires the operational authorization below. Confirmation remains disabled.
 
 ## Supervised conformance at 6d3c2c1
 
@@ -54,3 +54,57 @@ py -3.14 -m ecn.figures evidence/goal-02/conformance.json "$env:TEMP\ecn-figures
 ```
 
 The later checkpoint format includes graph reads. Its byte digest differs from the earlier checkpoint above. Compare the four public journals against the original hashes. The [plotting dependencies](plot.lock) apply only to offline analysis.
+
+## Windows AppContainer
+
+```powershell
+py -3.14 -W error::ResourceWarning -m unittest discover -s tests -v
+py -3.14 -S -m unittest discover -s tests -p test_isolation.py -v
+py -3.14 -S -m unittest discover -s tests -p test_program.py -v
+```
+
+The [restricted method results](restricted-methods.json) used the following public fixture. The script requires Windows, CPython 3.14.6 and a new local directory.
+
+```python
+from pathlib import Path
+from tempfile import mkdtemp
+from ecn.evaluator.container import AppContainer
+from ecn.evaluator.preflight import canary
+from ecn.evaluator.supervisor import package
+from ecn.evaluator.job import run_job, small_schedule
+from ecn.evaluator.audit import check_job
+from ecn.figures import paired
+
+root = Path(mkdtemp(prefix="ecn-fixture-"))
+worker = root / "worker.pyz"
+package(worker)
+rows = {}
+for method in ("ECN","B0","B1","B2","B3","B4","A0","A1","A2","A3","A4"):
+    with AppContainer() as launcher:
+        assert canary(launcher)
+        rows[method] = run_job(worker, method, bytes([21])*32, small_schedule(),
+                               root / method, launcher=launcher)
+    check_job(root / method)
+print(paired(rows))
+```
+
+## Operational manifest
+
+The evaluator requires an owner-provided JSON file outside Git with these fields.
+
+| Field | Meaning |
+| --- | --- |
+| owner, approval | Owner identity and reference to the actual decision |
+| host, backend | Exact machine name and AppContainer |
+| staging | Absolute local staging directory |
+| archives, reservations | Two absolute independent paths and corresponding approved reservation identifiers |
+| seed_table, commitment | Restricted absolute table path and matching SHA-256, or a fresh path with commitment value draw |
+| capacity_plan_sha256 | Optional digest of the [reviewed plan](CAPACITY.md) only when explicitly approved |
+
+The owner manifest is a trusted external authorization record. Its fields alone cannot prove that a reservation exists. The launcher checks separate volumes, current free space, host capacity, token restrictions and synthetic restoration before touching private data. The owner must verify physical independence, reservation and access controls. No manifest has been issued for the current host.
+
+```powershell
+py -3.14 -m ecn.runner pilot --config configs/e01-v2.json --manifest private/pilot.json
+```
+
+Use the offline plotting environment for this command. The launcher uses a fresh staging run ID and produces the physical ledger, summary, charts and resource projections only after the required jobs. The confirmation command remains disabled.
