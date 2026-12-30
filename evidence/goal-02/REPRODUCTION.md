@@ -40,3 +40,17 @@ Each run consumes 256 fit events, 256 inner events, 32 frozen events and 512 ada
 | final.json | b81292784fffaac496692ea2bb3ce1f8451d940f3b495571516a10a6e39c305d |
 
 The pilot and confirmation commands currently terminate before reading a manifest. These checks verify the refusal path. The pilot launcher needs a real supervised execution backend after host selection.
+
+## Supervised conformance at 6d3c2c1
+
+Use a new staging directory on a fast volume. This public fixture runs 33 episodes and does not use the pilot table. The preflight returns exit 1 on the current host because the synthetic read succeeded.
+
+```powershell
+py -3.14 -m unittest discover -s tests -v
+py -3.14 -S -m ecn.evaluator.preflight
+py -3.14 -S -m ecn.runner process-smoke --method ECN --output "$env:TEMP\ecn-process-replay"
+py -3.14 -S -m ecn.analysis reproduce --run-dir "$env:TEMP\ecn-process-replay\ECN"
+py -3.14 -m ecn.figures evidence/goal-02/conformance.json "$env:TEMP\ecn-figures" --timeline "$env:TEMP\ecn-process-replay\ECN"
+```
+
+The later checkpoint format includes graph reads. Its byte digest differs from the earlier checkpoint above. Compare the four public journals against the original hashes. The [plotting dependencies](plot.lock) apply only to offline analysis.

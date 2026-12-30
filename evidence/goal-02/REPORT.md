@@ -31,3 +31,11 @@ AC1–AC7 remain subject to the original full acceptance matrix. Remaining imple
 ## Operational stop
 
 Pilot 0/92 jobs attempted. All 44 logical main comparisons and 52 diagnostics remain unstarted. The owner must select an enforcement-capable host and approve independent destinations with 96 GiB each plus 8 GiB staging, or approve a measured plan with hard stops. Verify actual quotas, permissions, restoration, CPU, memory, deadlines and storage before generating pilot seeds. Central and stress projections require completed measurements. Pilot figures and video-ready sequences await the data. Confirmation requires an independent signed budget and a later goal.
+
+## Process increment at 6d3c2c1
+
+The later implementation supports phase workers, a separate learner ZIP, per-episode checkpoints, pending forecast and acknowledged-tail replay, Windows resource checks, locality fixtures, manifest parsing and offline charts. The 43-test suite passed, including two independent renderings with identical paired PNG bytes. The [preflight](PREFLIGHT.md) separately failed the private-file restriction. The job object limits memory and CPU affinity. A separate OS boundary is still required.
+
+The development run in evidence/runs/process-01 used the fixed public seed and a learner package with SHA-256 06ea4bfdea4816cdd3632a5867b946bdd31a1bbb784e9aaa4fbeb09049d615fb. This run started before the graph-read counter and latency reporting changes in 6d3c2c1. Its 33 episodes, 1,056 events and 33 checkpoint records were independently verified. All four public hashes and losses equalled the in-memory fixture. The [process summary](process-summary.json) reports 587.6103 elapsed seconds, 4.265625 evaluator CPU seconds, 2.6875 learner CPU seconds and a peak learner RSS of 15,798,272 bytes. Durable writes on D: dominated the elapsed time.
+
+The [storage manifest](process-storage.json) covers 40 files, 2,549,319 raw bytes and 341,276 encoded bytes per copy. Two temporary directories on C: produced byte-identical restored files. Both directories shared the same device and were temporary. The [activation sequence](figures/history/timeline.json) preserves the new binding at frozen step 26. These measurements are specific to the development fixture.
