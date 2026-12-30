@@ -15,4 +15,4 @@ All work below took place on 2026-12-30 UTC. The sequence records repository wor
 | 9 | Critical review | Checked normalization, credit, complexity units, sign-test family, schedule arithmetic and seed fixture. Clarified cumulative responsibility, distinguished adaptive background counts from immutable structure and gave persistence its own fixed smoothing. |
 | 10 | Evidence | Rendered five SVGs, checked links and Git scope, captured arithmetic checks and decision history. Collected validation and publication metadata in the [final report](FINAL_REPORT.md). |
 
-The immutable eight-document design revision is `4d1bcb4923f3d252a97d49e1cefaf3a6182c2e17`. Subsequent evidence revisions can be inspected with `git log --oneline --reverse b6699a8..HEAD`.
+The immutable eight-document design revision is `4d1bcb4923f3d252a97d49e1cefaf3a6182c2e17`. The design-and-evidence snapshot was published as ae548c86b3a21213cb23f293509090ab4994bd2f. Draft review #1 opened at 13:45:11 UTC targeting main. Subsequent evidence revisions can be inspected with `git log --oneline --reverse b6699a8..HEAD`.

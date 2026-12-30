@@ -5,12 +5,12 @@
 | Check | Command or procedure | Observed result |
 | --- | --- | --- |
 | Authority and inventory | Compare the clean main tree to the [initial inventory](artifacts/REPOSITORY.md); inspect the requirements ledger | Two root files and eight canonical documents reviewed. H01–H06 mapped. |
-| Deliverables and links | Run the [verification block](artifacts/VERIFICATION.md) against the full checkout | Eight SDD documents, five evidence reports and their local targets checked. |
+| Deliverables and links | Run the [verification block](artifacts/VERIFICATION.md) against the full checkout | 98 local Markdown links passed across 25 documents, including all eight SDD documents and five evidence reports. |
 | Web citations | GET with redirects for four canonical arXiv links and nine ADR sources | All 13 returned HTTP 200 on 2026-12-30. This verifies reachability. Technical comparison uses documented capabilities, with performance explicitly left for pilot measurement. |
 | Five Mermaid diagrams | Extract each source from ARCHITECTURE.md and render with Mermaid CLI 11.12.0 and Chromium, then parse the SVG XML | Five successful renders and five positive viewports. Sources and exports are indexed in the [evidence catalog](README.md). |
 | Independent arithmetic | Fraction arithmetic, binomial enumeration, seed decoding and weighted decision sums | Concrete probabilities 23/75 and 29/225. Credit 3/23 and 20/23. Penalized gate gain 0.015625. One-sided exact tail 0.010030803503468633. ADR totals 26, 25, 24, 18. |
 | Protocol audit | Trace a fresh world, both checkpoint clones, the candidate data paths and the primary scorer | 8,192 fit and 8,192 inner events per world, 2,048 each in separate frozen/adaptive groups. Inner scores may select one challenger; only fit observations initialize/update parameters. |
-| Repository scope | Inspect diff from baseline and run Git whitespace and canonical-file checks | Changes confined to specs/goal-01 and evidence/goal-01. Canonical files match the baseline. |
+| Repository scope | Inspect diff from baseline and run Git whitespace and canonical-file checks | Twenty added files in specs/goal-01 and evidence/goal-01. Both the baseline-wide and staged whitespace checks passed. Canonical files match the baseline. |
 
 ## Critical self-review
 
