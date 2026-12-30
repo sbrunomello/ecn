@@ -5,9 +5,9 @@ from hashlib import sha256
 from io import BytesIO
 from contextlib import ExitStack
 import json
-from time import monotonic
+from time import monotonic, process_time
 from ecn.learner.wire import encode, require
-from .session import episode, append
+from .session import episode, append, durable
 from .job import commit
 from ecn.analysis import reproduce
 from .supervisor import Worker, launch
@@ -22,24 +22,39 @@ def locality(package, master, trained, plan, output=None, launchers=None):
     with ExitStack() as stack:
         logs = {}
         audits = {}
+        measurements = {}
         for method in ("ECN", "A2"):
             if output:
                 output[method].mkdir(parents=True)
                 logs[method] = stack.enter_context(
-                    (output[method] / "micro.jsonl").open("x+b")
+                    durable(output[method] / "micro.jsonl", "x+b")
                 )
                 audits[method] = stack.enter_context(
-                    (output[method] / "audit.jsonl").open("xb")
+                    durable(output[method] / "audit.jsonl")
+                )
+                measurements[method] = stack.enter_context(
+                    durable(output[method] / "work.jsonl")
                 )
             else:
                 logs[method] = BytesIO()
                 audits[method] = BytesIO()
+                measurements[method] = BytesIO()
         return _locality(
-            package, master, trained, plan, logs, audits, output, launchers or {}
+            package,
+            master,
+            trained,
+            plan,
+            logs,
+            audits,
+            measurements,
+            output,
+            launchers or {},
         )
 
 
-def _locality(package, master, trained, plan, logs, audits, output, launchers):
+def _locality(
+    package, master, trained, plan, logs, audits, measurements, output, launchers
+):
     original = json.loads(trained)
     require(original["method"] == "ECN" and original["closed"])
     states = {}
@@ -48,7 +63,11 @@ def _locality(package, master, trained, plan, logs, audits, output, launchers):
     for method in worlds:
         states[method] = encode(dict(original, method=method))
         resources[method] = dict(
-            learner_cpu=0.0, learner_wall=0.0, learner_rss=0, elapsed=0.0
+            learner_cpu=0.0,
+            learner_wall=0.0,
+            learner_rss=0,
+            elapsed=0.0,
+            supervisor_cpu=0.0,
         )
     cell = None
     for index, size, denominator, order in plan:
@@ -61,6 +80,7 @@ def _locality(package, master, trained, plan, logs, audits, output, launchers):
         for method in order:
             usage = resources[method]
             start = monotonic()
+            cpu = process_time()
             with Worker(
                 package,
                 method,
@@ -68,6 +88,7 @@ def _locality(package, master, trained, plan, logs, audits, output, launchers):
                 states[method],
                 seconds=1800 - usage["learner_wall"],
                 audit_sink=lambda record: append(audits[method], record),
+                metrics_sink=lambda record: append(measurements[method], record),
                 launcher=launchers.get(method, launch),
             ) as worker:
                 episode(
@@ -83,6 +104,7 @@ def _locality(package, master, trained, plan, logs, audits, output, launchers):
                 if output:
                     commit(output[method] / f"micro-{index}.json", states[method])
             usage["elapsed"] += monotonic() - start
+            usage["supervisor_cpu"] += process_time() - cpu
             usage["learner_wall"] += worker.usage["learner_wall"]
             usage["learner_cpu"] += worker.usage.get("learner_cpu", 0)
             usage["learner_rss"] = max(

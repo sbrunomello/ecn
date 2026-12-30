@@ -52,6 +52,7 @@ class Worker:
         seconds=1800,
         audit_sink=None,
         launcher=launch,
+        metrics_sink=None,
     ):
         self.path = path.resolve()
         self.launcher = launcher
@@ -63,6 +64,7 @@ class Worker:
         self.seconds = seconds
         self.audit = []
         self.audit_sink = audit_sink
+        self.metrics_sink = metrics_sink
         self.expired = False
         self.process = None
         self.timer = None
@@ -103,14 +105,14 @@ class Worker:
     def abort(self):
         if self.timer:
             self.timer.cancel()
-        if self.job:
-            self.job.close()
-            self.job = None
         if self.process and not self.process.stdout.closed:
             self.process.kill()
             self.process.wait()
             self.process.stdin.close()
             self.process.stdout.close()
+        if self.job:
+            self.job.close()
+            self.job = None
         if self.process and hasattr(self.process, "resume") and self.process._handle:
             self.process.__exit__()
 
@@ -169,7 +171,14 @@ class Worker:
         start = monotonic()
         reply = self._request({"message": raw.decode()})
         self.latencies.setdefault(msg["kind"], []).append(monotonic() - start)
-        require(reply.keys() == {"message", "audit"})
+        require(reply.keys() == {"message", "audit", "measured"})
+        measured = reply["measured"]
+        require(
+            type(measured) is dict
+            and len(measured) <= 20
+            and all(type(v) is int and v >= 0 for v in measured.values()),
+            "invalid work counters",
+        )
         response = reply["message"].encode()
         audit = reply["audit"]
         self.shadow = None
@@ -201,5 +210,15 @@ class Worker:
             else:
                 require(len(self.audit) < 65536, "audit capacity")
                 self.audit.append(record)
+        if self.metrics_sink and self.last != raw:
+            self.metrics_sink(
+                dict(
+                    episode=msg["episode"],
+                    kind=msg["kind"],
+                    step=msg.get("step"),
+                    roundtrip_ns=round(self.latencies[msg["kind"]][-1] * 1e9),
+                    **measured,
+                )
+            )
         self.last = raw
         return response

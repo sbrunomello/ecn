@@ -26,6 +26,14 @@ def check_job(directory):
     require(summary["status"] == "complete", "incomplete job")
     audit = directory / "audit.jsonl"
     expected = summary["phases"]
+    if "work_sha256" in summary:
+        raw = (directory / "work.jsonl").read_bytes()
+        require(sha256(raw).hexdigest() == summary["work_sha256"], "work digest")
+        require(
+            len(raw.splitlines())
+            == sum(s["episodes"] * 66 for s in summary["splits"].values()),
+            "work coverage",
+        )
     require(expected.keys() == summary["splits"].keys(), "missing phase")
     identities = set()
     phase_cursors = {}

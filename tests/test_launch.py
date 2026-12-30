@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from ecn.evaluator.launch import authorize, launch_pilot
-from ecn.evaluator.launch import verify_placement, verify_alias
+from ecn.evaluator.launch import verify_placement, verify_alias, SHARED_PLAN
 
 
 class Launch(unittest.TestCase):
@@ -49,6 +49,46 @@ class Launch(unittest.TestCase):
         verify_placement([{0}, {1}])
         with self.assertRaises(ValueError):
             verify_placement([set(), {1}])
+
+    def test_owner_exception_is_bound_to_four_paths(self):
+        self.data["capacity_plan_sha256"] = SHARED_PLAN
+        self.manifest.write_text(json.dumps(self.data))
+        with patch("ecn.evaluator.launch.node", return_value="fixture"):
+            with self.assertRaisesRegex(ValueError, "layout"):
+                authorize(self.config, self.manifest)
+        verify_placement([{1}] * 4, shared=True)
+        with self.assertRaisesRegex(ValueError, "physical"):
+            verify_placement([{1}, {1}, {1}, {2}], shared=True)
+
+    def test_owner_exception_charges_both_replicas_and_staging(self):
+        from types import SimpleNamespace
+
+        staging = self.root / "stage"
+        private = self.root / "private"
+        staging.mkdir()
+        private.mkdir()
+        self.data.update(
+            capacity_plan_sha256=SHARED_PLAN,
+            staging=str(staging),
+            seed_table=str(private / "seeds.tsv"),
+        )
+        self.manifest.write_text(json.dumps(self.data))
+        space = SimpleNamespace(free=(40 << 30) - 1)
+        with (
+            patch("ecn.evaluator.launch.node", return_value="fixture"),
+            patch("ecn.evaluator.launch.STAGING", staging),
+            patch("ecn.evaluator.launch.PRIVATE", private),
+            patch(
+                "ecn.evaluator.launch.ARCHIVES", list(map(Path, self.data["archives"]))
+            ),
+            patch("ecn.evaluator.launch.disk_usage", return_value=space),
+        ):
+            with self.assertRaisesRegex(ValueError, "combined capacity"):
+                authorize(self.config, self.manifest)
+            space.free += 1
+            self.assertEqual(
+                authorize(self.config, self.manifest)["capacity"], 16 << 30
+            )
 
     def test_alias_control(self):
         self.assertEqual(verify_alias([b"one", b"one"]), True)

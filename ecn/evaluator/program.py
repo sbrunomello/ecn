@@ -8,12 +8,12 @@ from contextlib import ExitStack
 from time import monotonic, process_time
 from datetime import datetime, timezone
 from .audit import planned, check_job
-from .archive import archive_file, restore_file
+from .archive import archive_file, restore_file, verify_file
 from .budget import check
 from .job import commit, run_job
 from .world import schedule, micro_schedule
 from .diagnostics import locality, shuffled_loss, project
-from .session import append
+from .session import append, durable
 from .preflight import canary
 from .review import review, comparisons
 from shutil import disk_usage
@@ -39,7 +39,7 @@ def run_matrix(root, execute, reserve=None):
     rows = planned()
     ledger = root / "executions.jsonl"
     require(not ledger.exists(), "attempt already recorded")
-    with (root / "progress.jsonl").open("xb") as progress:
+    with durable(root / "progress.jsonl") as progress:
         try:
             for group in groups():
                 started = datetime.now(timezone.utc).isoformat()
@@ -47,7 +47,10 @@ def run_matrix(root, execute, reserve=None):
                     try:
                         reserve(len(group))
                     except Exception as exc:
-                        append(progress, dict(ids=group, status="unstarted", reason=str(exc)))
+                        append(
+                            progress,
+                            dict(ids=group, status="unstarted", reason=str(exc)),
+                        )
                         raise
                 append(progress, dict(ids=group, started=started, status="running"))
                 try:
@@ -95,19 +98,16 @@ def preserve(directory, roots):
     for root in roots:
         commit(root / "storage.json", manifest)
         require((root / "storage.json").read_bytes() == manifest, "manifest readback")
-        with TemporaryDirectory(dir=directory.parent) as scratch:
-            for record in records:
-                output = Path(scratch) / record["name"]
-                restore_file(root, record, output)
-                require(
-                    output.read_bytes() == (directory / record["name"]).read_bytes(),
-                    "lossless restore",
-                )
+        # The archive writer decodes every chunk on readback. Verify the file
+        # hashes and offsets against the serialized manifest before draining.
+        for record in json.loads(manifest)["files"]:
+            verify_file(root, record)
     return dict(
         raw_bytes=raw,
         stored_bytes=stored,
         archive_seconds=monotonic() - started,
         manifest_bytes=len(manifest),
+        manifest_sha256=sha256(manifest).hexdigest(),
         written_bytes=2 * (stored + len(manifest)),
     )
 
@@ -129,15 +129,8 @@ def restore_pair(first, second, output):
     manifest = (first / "storage.json").read_bytes()
     require(manifest == (second / "storage.json").read_bytes(), "archive disagreement")
     restore_job(first, output)
-    with TemporaryDirectory(dir=output.parent) as scratch:
-        mirror = Path(scratch) / "mirror"
-        restore_job(second, mirror)
-        for path in output.iterdir():
-            require(
-                sha256(path.read_bytes()).digest()
-                == sha256((mirror / path.name).read_bytes()).digest(),
-                "replica divergence",
-            )
+    for record in json.loads(manifest)["files"]:
+        verify_file(second, record)
 
 
 def audit_program(root, archives, scratch_root=None):
@@ -177,6 +170,11 @@ def audit_program(root, archives, scratch_root=None):
         key = row["physical"]
         _, world, task = key.split("/", 2)
         first, second = [destination / key for destination in archives]
+        require(
+            sha256((first / "storage.json").read_bytes()).hexdigest()
+            == row["manifest_sha256"],
+            "manifest digest",
+        )
         with TemporaryDirectory(dir=scratch_root) as scratch:
             directory = Path(scratch) / "verified"
             restore_pair(first, second, directory)
@@ -201,7 +199,7 @@ def audit_program(root, archives, scratch_root=None):
                         metrics == summary["worlds"][int(world)][task]["phases"],
                         "summary mismatch",
                     )
-                    details[key] = review(directory)
+                    details[key] = review(directory, metrics)
     return dict(
         cohort="pilot", comparisons=comparisons(summary["worlds"]), details=details
     )
@@ -302,6 +300,7 @@ def project_program(rows, remaining=None):
                 r["learner_cpu"] + r["supervisor_cpu"]
                 if unit == "core_seconds"
                 else r[unit]
+                + (r.get("manifest_bytes", 0) if unit == "stored_bytes" else 0)
             )
             for key, r in physical.items()
         }
@@ -366,26 +365,28 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
     def reserve(count):
         check_reservation(capacity, raw_used, stored_used, count)
         for path in archives:
-            staging = 8 << 30 if path.stat().st_dev == root.stat().st_dev else 0
+            device = path.stat().st_dev
+            staging = 8 << 30 if device == root.stat().st_dev else 0
+            copies = sum(other.stat().st_dev == device for other in archives)
             require(
-                disk_usage(path).free >= capacity - stored_used + staging,
+                disk_usage(path).free >= copies * (capacity - stored_used) + staging,
                 "remaining archive capacity",
             )
         require(disk_usage(root).free >= 8 << 30, "staging capacity")
 
     def execute(group):
+        start = monotonic()
+        cpu = process_time()
         with ExitStack() as stack:
             launchers = {
                 key: stack.enter_context(AppContainer(learner_cpu)) for key in group
             }
             for launcher in launchers.values():
                 require(canary(launcher), "learner private read")
-            return execute_group(group, launchers)
+            return execute_group(group, launchers, start, cpu)
 
-    def execute_group(group, launchers):
+    def execute_group(group, launchers, start, cpu):
         nonlocal completed, raw_used, stored_used
-        start = monotonic()
-        cpu = process_time()
         _, world, task = group[0].split("/", 2)
         master = masters[int(world)]
         base = root / world
@@ -454,22 +455,19 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
                     learner_rss=max(p["learner_rss"] for p in result["resources"]),
                 )
             for key, directory in directories.items():
+                archive_start = monotonic()
+                archive_cpu = process_time()
                 targets = [path / key for path in archives]
                 results[key].update(preserve(directory, targets), status="complete")
+                if len(group) == 2:
+                    results[key]["elapsed"] += monotonic() - archive_start
+                    results[key]["supervisor_cpu"] += process_time() - archive_cpu
                 raw_used += results[key]["raw_bytes"]
                 stored_used += (
                     results[key]["stored_bytes"] + results[key]["manifest_bytes"]
                 )
                 check_reservation(capacity, raw_used, stored_used, 0)
                 completed += 1
-                results[key].update(supervisor_usage(start, cpu))
-            wall = monotonic() - start
-            supervisor_cpu = process_time() - cpu
-            for key in group:
-                results[key].update(
-                    elapsed_seconds=wall / len(group),
-                    supervisor_cpu=supervisor_cpu / len(group),
-                )
             # Keep the reference through its paired controls and offline shuffle.
             for key, directory in directories.items():
                 if key.endswith("/ECN") and "/micro/" not in key:
@@ -492,6 +490,26 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
                 for file in (base / "ECN").iterdir():
                     file.unlink()
                 (base / "ECN").rmdir()
+            usage = supervisor_usage(start, cpu)
+            wall = usage["job_wall"]
+            supervisor_cpu = usage["supervisor_cpu"]
+            shared_wall = wall - sum(row.get("elapsed", 0) for row in results.values())
+            shared_cpu = supervisor_cpu - sum(
+                row.get("supervisor_cpu", 0) for row in results.values()
+            )
+            for row in results.values():
+                row.update(
+                    elapsed_seconds=row.get("elapsed", 0) + shared_wall / len(group),
+                    supervisor_cpu=row.get("supervisor_cpu", 0)
+                    + shared_cpu / len(group),
+                    supervisor_rss=usage["supervisor_rss"],
+                    group_seconds=wall,
+                    group_cpu=supervisor_cpu,
+                )
+                check(
+                    job_wall=row["elapsed_seconds"],
+                    supervisor_cpu=row["supervisor_cpu"],
+                )
             return results
         except Exception:
             for key, directory in directories.items():
@@ -535,4 +553,18 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
             path = destination / f"shuffle-{i}.json"
             commit(path, data)
             require(path.read_bytes() == data, "shuffle evidence mismatch")
+        inventory = {}
+        for path in sorted(destination.rglob("*")):
+            if path.is_file() and "private" not in path.relative_to(destination).parts:
+                inventory[path.relative_to(destination).as_posix()] = dict(
+                    bytes=path.stat().st_size,
+                    sha256=sha256(path.read_bytes()).hexdigest(),
+                )
+        commit(destination / "inventory.json", encode(inventory))
+    require(
+        (archives[0] / "inventory.json").read_bytes()
+        == (archives[1] / "inventory.json").read_bytes(),
+        "archive inventory divergence",
+    )
+    commit(root / "inventory.json", (archives[0] / "inventory.json").read_bytes())
     return rows

@@ -44,6 +44,11 @@ class Jobs(unittest.TestCase):
         self.assertEqual(result["phases"]["adaptive"]["events"], 512)
         self.assertEqual(len(result["resources"]), 5)
         self.assertEqual(result["status"], "complete")
+        work = list(map(json.loads, (out / "work.jsonl").read_bytes().splitlines()))
+        self.assertEqual(len(work), 33 * 66)
+        self.assertEqual(work[1]["graph_reads"], 4)
+        self.assertEqual(work[2]["graph_reads"], 8)
+        self.assertEqual(work[2]["kind"], "observed")
         self.assertEqual(json.loads(verify_checkpoint(out))["closed"], True)
         (out / "adaptive-15.json").write_bytes(b"modified")
         with self.assertRaises(ValueError):

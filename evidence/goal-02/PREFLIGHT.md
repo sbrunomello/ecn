@@ -33,3 +33,9 @@ The synthetic private read was denied in the restricted worker. All eleven super
 ## Physical placement and recovery probe
 
 The [development probe](host-conformance.json) used temporary directories on C: and D:. Windows reported separate disk extents 0 and 1, eight logical CPUs and 8,966,098,944 available memory bytes. Both copies restored the same 917,504 bytes. A0 and B1 produced the same 32-event public trace in separate workers. These temporary checks establish access at inspection time. The owner must still supply the approved locations, access controls and reservations. The coordinator rechecks the remaining capacity before each group and records the stop with unstarted IDs if the check fails.
+
+## Approved D: profile · E01 v2.1
+
+The [owner decision](../../specs/goal-02/PILOT_STORAGE.md) supersedes the previous capacity proposal. The four directories are on disk 1, with an aggregate 40 GiB reservation. The user, system and local administrator group have access. The [preflight record](d-preflight.json) confirms eight logical CPUs, 9,557,430,272 available memory bytes, 341,254,062,080 free bytes, separate CPU placement, the pinned interpreter and plotting package versions, and synthetic private read denial in all four locations. Both replicas restored 917,504 bytes. The launch repeats the checks before seed access.
+
+The first sustained write test averaged 126.89 ms per fsync over 64 writes. Two such barriers per event would consume 5,197 seconds at that rate. A growing file using synchronous Windows write-through averaged 1.41 ms over 240 records. The final probe wrote 512 records in 0.3984 seconds and reproduced the bytes exactly. Windows write-through keeps each forecast and score durable before feedback. The two copies remain exposed to a single device failure. See [Windows file creation flags](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew).

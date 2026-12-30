@@ -10,7 +10,7 @@ Acceptance requires all engineering checks, a complete 92-job pilot with indepen
 - Use the wire prose for reset/end without step, one outstanding stimulus, and observed edits as an array of tagged tuples. Phase is external. Checkpoint versions count committed learning transactions. Use sorted JSON and explicit ordered arrays for tuple keys. Test recovery by replay from a stable prefix. A process pipe alone provides sequencing, while an OS sandbox must enforce access restrictions.
 - A3 commits at the end of the inner block, with the predecessor serving the entire block. A4 retains the structural gate with zero counts. A1 uses literal pairs. The rename diagnostic applies to full ECN. Use fixed fit/inner blocks of 256, independent evaluation clones and no early stop.
 - O3 requires separate owner approval after pilot. O4 and O5 remain deferred. No changes to the theory, selection thresholds or statistical family.
-- Pilot requires approved host, isolation proof, two independent reservations of 96 GiB each and 8 GiB local staging, or an approved measured plan. Stop before seed creation until verified. Confirmation requires a new authorization and freeze.
+- Pilot requires approved host, isolation proof and the [owner-approved D: layout](PILOT_STORAGE.md). Stop before seed creation until verified. Confirmation requires a new authorization and freeze.
 
 ## Process conformance increment
 
@@ -84,7 +84,7 @@ For B4, independently accumulate the exact marginal as a product of pre-update p
 
 ## Host placement verification
 
-The Windows preflight queries volume disk extents using a metadata-only handle with zero requested access. Require disjoint disk numbers, independent reservation identifiers and sufficient free bytes. Shared staging capacity is charged to the archive volume when applicable. Test a repeated disk identity and a failed metadata query before seed access. The survey checks the physical layout, while the owner confirms reservation and access permissions.
+The Windows preflight queries volume disk extents using a metadata-only handle with zero requested access. The default policy requires disjoint disk numbers. For the approved [pilot exception](PILOT_STORAGE.md) require the exact four D: roots and one common physical disk. Check the combined 40 GiB reservation on that volume. Reject same-disk replicas outside this exception. Verify the actual paths, permissions and restoration before seed access.
 
 Before the table is accessed, the evaluator repeats the public A0/B1 equality fixture through the restricted worker and checks a bounded write and readback at both archive destinations. Require all bytes and the expected CPU separation. This is an ancillary charge. Test a failed equality check and preserve the attempted prefix, including the terminal ledger, even when a later job fails. Use the pinned build identities and the configuration digest for the documented host.
 

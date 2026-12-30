@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
+from .storage import Scratch
 from zipfile import ZipFile
 
 from .supervisor import launch
@@ -20,8 +20,8 @@ else:
 """
 
 
-def canary(launcher=launch):
-    with TemporaryDirectory() as root:
+def canary(launcher=launch, parent=None):
+    with Scratch(dir=parent) as root:
         path = Path(root)
         private = path / "private"
         private.mkdir()

@@ -1,16 +1,31 @@
 from io import BytesIO
 import math
 import os
+from contextlib import contextmanager
+from sys import platform
 
 from ecn.learner.wire import decode, encode, require
+
+
+@contextmanager
+def durable(path, mode="xb"):
+    """Use synchronous write-through on Windows, preserving canonical JSONL bytes."""
+    if platform == "win32":
+        from .windows import write_through
+
+        with write_through(path, mode) as handle:
+            yield handle
+    else:
+        with path.open(mode) as handle:
+            yield handle
 
 
 def append(log, record):
     raw = encode(record)
     require(log.tell() + len(raw) <= 1 << 30, "evidence quota")
-    log.write(raw)
+    require(log.write(raw) == len(raw), "short journal write")
     log.flush()
-    if not isinstance(log, BytesIO):
+    if not isinstance(log, BytesIO) and not getattr(log, "write_through", False):
         os.fsync(log.fileno())
 
 

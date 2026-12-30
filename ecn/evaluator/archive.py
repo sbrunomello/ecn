@@ -2,6 +2,7 @@ import gzip
 import os
 from hashlib import sha256
 from pathlib import Path
+from .session import durable
 
 
 def digest(data):
@@ -28,7 +29,7 @@ def archive(raw, paths, name):
         or Path(name).name != name
     ):
         raise ValueError("invalid archive destinations")
-    compressed = gzip.compress(raw, mtime=0)
+    compressed = gzip.compress(raw, compresslevel=1, mtime=0)
     codec = "gzip" if len(compressed) < len(raw) else "identity"
     stored = compressed if codec == "gzip" else raw
     record = dict(
@@ -41,10 +42,12 @@ def archive(raw, paths, name):
     )
     for path in paths:
         path.mkdir(parents=True, exist_ok=True)
-        with (path / name).open("xb") as handle:
-            handle.write(stored)
+        with durable(path / name) as handle:
+            if handle.write(stored) != len(stored):
+                raise OSError("short archive write")
             handle.flush()
-            os.fsync(handle.fileno())
+            if not getattr(handle, "write_through", False):
+                os.fsync(handle.fileno())
         restore(path, record)
     return record
 
@@ -71,22 +74,25 @@ def archive_file(source, paths, chunk_size=4 << 20):
     )
 
 
-def restore_file(directory, manifest, output):
+def verify_file(directory, manifest, handle=None):
     original = sha256()
     total = 0
-    with output.open("xb") as handle:
-        for i, record in enumerate(manifest["chunks"]):
-            expected = f"{manifest['name']}.{i:06d}"
-            if record["offset"] != total or record["name"] != expected:
-                raise ValueError("invalid chunk order")
-            raw = restore(directory, record)
-            handle.write(raw)
-            original.update(raw)
-            total += len(raw)
-        if (
-            total != manifest["raw_bytes"]
-            or original.hexdigest() != manifest["raw_sha256"]
-        ):
-            raise ValueError("restored file mismatch")
+    for i, record in enumerate(manifest["chunks"]):
+        expected = f"{manifest['name']}.{i:06d}"
+        if record["offset"] != total or record["name"] != expected:
+            raise ValueError("invalid chunk order")
+        raw = restore(directory, record)
+        if handle is not None and handle.write(raw) != len(raw):
+            raise OSError("short restore write")
+        original.update(raw)
+        total += len(raw)
+    if total != manifest["raw_bytes"] or original.hexdigest() != manifest["raw_sha256"]:
+        raise ValueError("restored file mismatch")
+
+
+def restore_file(directory, manifest, output):
+    with durable(output) as handle:
+        verify_file(directory, manifest, handle)
         handle.flush()
-        os.fsync(handle.fileno())
+        if not getattr(handle, "write_through", False):
+            os.fsync(handle.fileno())

@@ -11,7 +11,7 @@ from statistics import quantiles
 from ecn.analysis import reproduce, scored
 from ecn.learner.wire import encode, require
 from .budget import check
-from .session import episode, append
+from .session import episode, append, durable
 from .supervisor import Worker, launch
 from .world import World
 
@@ -30,16 +30,17 @@ def digest(raw):
 
 
 def commit(path, raw):
-    with path.open("xb") as handle:
-        handle.write(raw)
+    with durable(path) as handle:
+        require(handle.write(raw) == len(raw), "short file write")
         handle.flush()
-        os.fsync(handle.fileno())
+        if not getattr(handle, "write_through", False):
+            os.fsync(handle.fileno())
 
 
 def save_checkpoint(directory, phase, index, raw, journal, audit):
     name = f"{phase}-{index}.json"
     commit(directory / name, raw)
-    with (directory / "checkpoints.jsonl").open("ab") as handle:
+    with durable(directory / "checkpoints.jsonl", "ab") as handle:
         append(
             handle,
             dict(
@@ -198,8 +199,9 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
     checkpoint = trained = None
     elapsed = 0.0
     audit_path = directory / "audit.jsonl"
+    last_usage = {}
     try:
-        with audit_path.open("xb") as audit:
+        with durable(audit_path) as audit, durable(directory / "work.jsonl") as work:
             for (phase, mode), episodes in groupby(
                 plan, key=lambda item: (item[0], item[2])
             ):
@@ -224,7 +226,7 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
 
                 path = directory / f"{phase}.jsonl"
                 with (
-                    path.open("ab") as journal,
+                    durable(path, "ab") as journal,
                     Worker(
                         package,
                         method,
@@ -232,6 +234,9 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
                         checkpoint,
                         seconds=1800 - elapsed,
                         audit_sink=record,
+                        metrics_sink=lambda data: append(
+                            work, dict(phase=phase, **data)
+                        ),
                         launcher=launcher,
                     ) as worker,
                 ):
@@ -253,6 +258,7 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
                             job_wall=monotonic() - started,
                             supervisor_cpu=process_time() - cpu,
                         )
+                    last_usage = worker.resources()
                 elapsed += worker.usage["learner_wall"]
                 durations = worker.latencies["stimulus"]
                 percentiles = quantiles(durations, n=100, method="inclusive")
@@ -288,6 +294,7 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
             package_sha256=digest(package.read_bytes()),
             elapsed_seconds=monotonic() - started,
             supervisor_cpu=process_time() - cpu,
+            work_sha256=digest((directory / "work.jsonl").read_bytes()),
         )
         commit(directory / "summary.json", encode(result))
         return result
@@ -300,6 +307,8 @@ def run_job(package, method, master, plan, directory, rename=False, launcher=lau
                     method=method,
                     reason=str(exc),
                     resources=resources,
+                    last_usage=last_usage,
+                    supervisor_cpu=process_time() - cpu,
                     elapsed_seconds=monotonic() - started,
                 )
             ),

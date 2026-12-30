@@ -2,11 +2,32 @@
 
 import json
 import sys
+from time import perf_counter_ns, process_time_ns
 
 from .kernel import Kernel
 from .wire import MAX_LINE, decode, encode, require, unique
 
 FRAME_LIMIT = 8 << 20
+
+
+def counters(kernel):
+    """Cumulative work sampled outside the forecasting and learning functions."""
+    model = kernel.model
+    work = (
+        model.work.copy() if isinstance(model.work, dict) else {"selection": model.work}
+    )
+    if getattr(model, "shadow", None):
+        for name, value in model.shadow.work.items():
+            work[name] += value
+    return dict(
+        work,
+        graph_reads=kernel.graph_reads,
+        vertices=len(kernel.graph.vertices),
+        edges=len(kernel.graph.edges),
+        active=len(getattr(model, "active", {})),
+        provisional=len(getattr(model, "provisional", {})),
+        propagation=0,
+    )
 
 
 def read_frame():
@@ -43,7 +64,9 @@ def framed():
             require(frame.keys() == {"message"})
             raw = frame["message"].encode()
             kind = decode(raw)["kind"]
+            start, cpu = perf_counter_ns(), process_time_ns()
             response = kernel.receive(raw)
+            elapsed, used = perf_counter_ns() - start, process_time_ns() - cpu
             audit = {}
             if kind == "stimulus" and kernel.paired:
                 audit["shadow"] = kernel.paired[1]
@@ -51,7 +74,10 @@ def framed():
                 audit["components"] = list(kernel.forecast[1].items())
             if kind == "observed" and kernel.credit:
                 audit["credit"] = list(kernel.credit.items())
-            send_frame(dict(message=response.decode(), audit=audit))
+            measured = dict(wall_ns=elapsed, cpu_ns=used)
+            if kind in ("stimulus", "observed"):
+                measured.update(counters(kernel))
+            send_frame(dict(message=response.decode(), audit=audit, measured=measured))
         require(kernel.closed)
     except ValueError, KeyError, TypeError:
         send_frame({"error": "invalid transaction"})

@@ -1,6 +1,6 @@
 import json
 import sys
-import tempfile
+from ecn.evaluator.storage import Scratch
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -15,7 +15,7 @@ from ecn.learner.wire import encode
 
 class Supervisor(unittest.TestCase):
     def setUp(self):
-        root = tempfile.TemporaryDirectory()
+        root = Scratch()
         self.addCleanup(root.cleanup)
         self.path = Path(root.name) / "worker.pyz"
         package(self.path)

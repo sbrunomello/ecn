@@ -47,8 +47,9 @@ def describe(events):
     )
 
 
-def review(directory):
-    phases = check_job(directory)
+def review(directory, phases=None):
+    if phases is None:
+        phases = check_job(directory)
     summary = json.loads((directory / "summary.json").read_bytes())
     art = not summary["method"].startswith("B")
     audit = {}

@@ -1,6 +1,8 @@
 """Windows development resource limits. Attach before sending learner input."""
 
 import ctypes as ct
+import os
+import msvcrt
 from contextlib import contextmanager
 from time import monotonic, process_time
 from .budget import check
@@ -92,6 +94,27 @@ class DiskExtent(ct.Structure):
 
 class VolumeExtents(ct.Structure):
     _fields_ = [("count", dword), ("entries", DiskExtent * 64)]
+
+
+def write_through(path, mode):
+    """A synchronous, unbuffered Python stream with FILE_FLAG_WRITE_THROUGH."""
+    if mode not in ("xb", "ab", "x+b"):
+        raise ValueError("invalid durable file mode")
+    access = 0x40000000 | (0x80000000 if "+" in mode else 0)
+    disposition = 4 if mode == "ab" else 1
+    file = open_volume(str(path), access, 1, None, disposition, 0x80000000, None)
+    if file == pointer(-1).value:
+        raise ct.WinError(ct.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(file, os.O_BINARY)
+    except BaseException:
+        checked(close(file))
+        raise
+    stream = os.fdopen(fd, "r+b" if "+" in mode else "wb", buffering=0)
+    stream.write_through = True
+    if mode == "ab":
+        stream.seek(0, os.SEEK_END)
+    return stream
 
 
 def disk_numbers(path):

@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from .storage import Scratch
 from uuid import uuid4
 import _winapi
 from zipfile import ZipFile
@@ -277,7 +277,7 @@ class AppContainer:
             == 0,
             "AppContainer profile",
         )
-        self.tmp = TemporaryDirectory(prefix="ecn-isolated-")
+        self.tmp = Scratch(prefix="ecn-isolated-")
         self.runtime = Path(self.tmp.name)
         try:
             source = Path(sys.executable).parent

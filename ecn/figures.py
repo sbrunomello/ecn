@@ -160,10 +160,13 @@ def chronology(directory, output, cohort):
         for r in (directory / "checkpoints.jsonl").read_bytes().splitlines()
     ]
     growth = []
+    origins = {}
     for checkpoint in checkpoints:
         if checkpoint["phase"] == "inner" and checkpoint["index"] % 8 == 7:
             state = json.loads((directory / checkpoint["file"]).read_bytes())["state"]
             growth.append(len(state["active"]))
+            for key, evidence in state["origin"]:
+                origins.setdefault(tuple(key), (evidence, checkpoint["index"] // 8 + 1))
     with (directory / "audit.jsonl").open("rb") as handle:
         activation = next(
             (
@@ -199,12 +202,44 @@ def chronology(directory, output, cohort):
                         after=sorted(graph.edges),
                         observation=msg,
                     )
+    if example and cohort == "pilot":
+        key = example["activation"]["components"][1][0]
+        origin, epoch = origins[tuple(key)]
+        episode, step = origin.split("/")
+        source = prediction = None
+        with (directory / "fit.jsonl").open("rb") as handle:
+            for msg in map(json.loads, handle):
+                if msg["episode"] != episode or msg.get("step") != int(step):
+                    continue
+                kind = msg["kind"]
+                if kind == "observed":
+                    require(
+                        source is not None and prediction is not None,
+                        "incomplete discovery",
+                    )
+                    example["discovery"] = dict(
+                        key=key,
+                        epoch=epoch,
+                        stimulus=source,
+                        forecast=prediction,
+                        observed=msg,
+                    )
+                    break
+                if kind == "stimulus":
+                    source = msg
+                if kind == "forecast":
+                    prediction = msg["probabilities"]
+        require("discovery" in example, "missing discovery event")
     data = dict(
         cohort=cohort,
         loss=phase["fit"]["blocks"],
         active=growth,
         probabilities=vectors,
         example=example,
+        admissions=[
+            dict(key=key, origin=origin, epoch=epoch)
+            for key, (origin, epoch) in origins.items()
+        ],
     )
     output.mkdir(parents=True)
     (output / "timeline.json").write_bytes(encode(data))
@@ -213,6 +248,14 @@ def chronology(directory, output, cohort):
     axes[0].plot(range(1, len(data["loss"]) + 1), data["loss"], marker="o")
     axes[0].set(ylabel="Fit bits/event", xlabel="Block of 256 events")
     axes[1].step(range(len(growth) + 1), [0, *growth], where="post")
+    if origins:
+        axes[1].scatter(
+            [epoch for _, epoch in origins.values()],
+            [growth[epoch - 1] for _, epoch in origins.values()],
+            color="#be5933",
+            label="Admission",
+        )
+        axes[1].legend()
     axes[1].set(ylabel="Active ARTs", xlabel="Epoch")
     axes[2].plot(vectors)
     axes[2].set(ylabel="Probability", xlabel="Frozen event")

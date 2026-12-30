@@ -1,6 +1,6 @@
 # Goal 02 evidence
 
-Development record for E01 v2. Conformance fixtures are synthetic. Pilot status blocked pending host and archive approval. No pilot observations or projections are available.
+Development record for E01 v2. Conformance fixtures are synthetic. The owner approved the Windows host and the shared-disk pilot on 2026-12-30. The [storage decision](../../specs/goal-02/PILOT_STORAGE.md) governs the four-world run.
 
 ## Timeline
 
@@ -18,3 +18,5 @@ Development record for E01 v2. Conformance fixtures are synthetic. Pilot status 
 11. Verified the [host probe](host-conformance.json), [independent review](review-conformance.json), [locality figure](figures/locality.png) and [chart inputs](figures/locality.json). The review covers all eleven development methods and the B4 selection replay. The [report](REPORT.md) describes recovery tests and the remaining limits.
 
 12. All 74 tests passed in 162.269 seconds with ResourceWarning treated as an error. Ruff and the offline wheel build passed. The [test log](tests.txt) and [environment](environment.lock) identify the checks and build.
+
+13. Recorded the [D: host survey](d-preflight.json), [full-schedule public ECN measurements](d-ecn.json) and [storage decision](../../specs/goal-02/PILOT_STORAGE.md). The two copies share a physical disk. The restricted seed table, raw data, checkpoints and archives stay on D:. Only public commitments, small summaries and derived evidence belong in Git.

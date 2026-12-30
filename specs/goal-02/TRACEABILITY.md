@@ -25,5 +25,5 @@ See [Goal 01 tasks](../goal-01/TASKS.md) for the original dependency graph. A ta
 | T05 T06 | test_model, test_integration | Pilot observations and lineage |
 | T07 | test_runner, test_job, test_supervisor | Full crash boundary matrix |
 | T08 | test_controls, test_integration, test_locality, test_program | All pilot controls and diagnostic jobs |
-| T09 | test_evidence, test_storage, test_audit, test_figures, test_program | Two independently reserved archives and complete replay |
+| T09 | test_evidence, test_storage, test_audit, test_figures, test_program | Two verified replicas under the approved shared-disk allocation and complete replay |
 | T10 | test_program, test_locality, test_launch | Execute the 92 jobs and generate the pilot report |

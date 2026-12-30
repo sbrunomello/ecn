@@ -133,3 +133,16 @@ The public worker digest identifies the historical package. Compare the determin
 ```powershell
 py -3.14 -S -m ecn.analysis reproduce --run-dir $run --archives $primary $mirror --scratch $scratch
 ```
+
+## D: operational amendment
+
+The [approved layout](../../specs/goal-02/PILOT_STORAGE.md) supersedes the development layout for this pilot. The evaluator uses D: for scratch and the manifest in D:\ECN-private. The registered seed path and commitment belong to the unique pilot. The command below is the original execution entry point. Use the public analysis command above for verification after completion.
+
+```powershell
+$env:TEMP = 'D:\ECN-staging'
+$env:TMP = $env:TEMP
+$env:MPLCONFIGDIR = 'D:\ECN-staging\mpl'
+py -3.14 -m ecn.runner pilot --config configs/e01-v2.json --manifest D:\ECN-private\pilot.json
+```
+
+The execution log includes per-event work and timing in a separate work.jsonl. It is excluded from semantic trace comparisons. Digitally verify each ordered archive manifest and every stored and decoded SHA-256 digest. The two copies are logical replicas on the same disk.
