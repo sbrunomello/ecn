@@ -1,0 +1,8 @@
+CPython 3.14.6 c63aec6 MSC v.1944 AMD64
+Windows 10 Pro 10.0.19045
+python.exe sha256 03168c01b7b7491423350e82c26fee71f35b43694d1319d3c668bda6903a0c38
+python314.dll sha256 fde89cdb5c2d08ae65de7ef4abca1876c93ba3796002f5ac0bf7e4d4f5a94da0
+Runtime standard library only (-S)
+Build pip==26.2.1 setuptools==83.0.0 wheel==0.47.0
+Lint ruff==0.15.21
+Development wheel sha256 34ae5a6c243544b835c1a5ce49917a373d87739ae12763c97658d97cdd4a4158
