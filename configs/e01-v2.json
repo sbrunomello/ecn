@@ -1,0 +1,9 @@
+{
+  "protocol": 2, "wire": 1, "profile": 1, "cohort": "pilot",
+  "worlds": 4, "epochs": 32, "adaptive_epochs": 4, "episodes_per_block": 8,
+  "frozen_episodes": 64, "vertices": 16, "steps": 32,
+  "learner_rss": 536870912, "supervisor_rss": 1073741824,
+  "learner_wall_seconds": 1800, "supervisor_cpu_seconds": 1800,
+  "job_wall_seconds": 3600, "job_evidence_bytes": 1073741824,
+  "archive_bytes_each": 103079215104, "staging_bytes": 8589934592
+}
