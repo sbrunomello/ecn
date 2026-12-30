@@ -94,6 +94,56 @@ def plots(worlds, output, cohort):
     fig.savefig(output / "cost.png", dpi=140)
 
 
+def locality_plot(worlds, output, cohort):
+    from matplotlib.figure import Figure
+
+    require(
+        cohort in ("conformance", "pilot")
+        and len(worlds) == (4 if cohort == "pilot" else 1)
+    )
+    expected = [(size, d) for size in (16, 64, 128) for d in (16, 4)]
+    for cells in worlds:
+        require(
+            [(c["size"], c["denominator"]) for c in cells] == expected,
+            "missing locality cells",
+        )
+        for cell in cells:
+            local, scan = cell["methods"]
+            require((local["method"], scan["method"]) == ("ECN", "A2"))
+            require(
+                local["events"] == scan["events"] == 512
+                and local["trace_sha256"] == scan["trace_sha256"]
+                and local["loss"] == scan["loss"],
+                "locality divergence",
+            )
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "locality.json").write_bytes(encode(dict(cohort=cohort, worlds=worlds)))
+    fig = Figure(figsize=(10, 6), layout="constrained")
+    reads, wall = fig.subplots(2, 1, sharex=True)
+    labels = [f"{size} vertices\n1/{d} density" for size, d in expected]
+    for index, (label, color) in enumerate(
+        (("Indexed", "#21688d"), ("Full scan", "#be5933"))
+    ):
+        for i, cells in enumerate(worlds):
+            values = [c["methods"][index] for c in cells]
+            reads.plot(
+                labels,
+                [v["graph_reads"] for v in values],
+                marker="o",
+                color=color,
+                label=label if i == 0 else None,
+            )
+            wall.plot(labels, [v["elapsed"] for v in values], marker="o", color=color)
+    reads.set_yscale("log")
+    reads.set_ylabel("Graph reads (log scale)")
+    reads.legend()
+    wall.set_ylabel("Elapsed seconds")
+    fig.suptitle(
+        f"E01 · {cohort} · locality at identical predictions (512 events per cell)"
+    )
+    fig.savefig(output / "locality.png", dpi=140)
+
+
 def chronology(directory, output, cohort):
     """Render one complete ECN history, with a public graph at the first frozen activation."""
     from matplotlib.figure import Figure

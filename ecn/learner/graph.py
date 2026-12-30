@@ -1,30 +1,12 @@
-from .wire import require, token
-
-
-def bit(value):
-    require(type(value) is int and value in (0, 1))
+from .wire import require, token, validate_snapshot, validate_edits
 
 
 class Graph:
     def __init__(self, vertices, edges):
-        self.vertices = {}
-        self.edges = set()
+        validate_snapshot(vertices, edges)
+        self.vertices = {name: (kind, value) for name, kind, value in vertices}
+        self.edges = set(map(tuple, edges))
         self.revision = 0
-        for row in vertices:
-            require(type(row) is list and len(row) == 3)
-            name, kind, value = row
-            token(name)
-            bit(kind)
-            bit(value)
-            require(name not in self.vertices)
-            self.vertices[name] = (kind, value)
-        for row in edges:
-            require(type(row) is list and len(row) == 2)
-            x, y = row
-            self.bind(x, y)
-            require((x, y) not in self.edges)
-            self.edges.add((x, y))
-        require(vertices == sorted(vertices) and edges == sorted(edges))
 
     def bind(self, x, y):
         token(x)
@@ -52,24 +34,17 @@ class Graph:
 
     def apply(self, x, y, edits):
         self.bind(x, y)
-        require(type(edits) is list and len(edits) <= 1)
+        validate_edits(edits)
         label = 0
         if edits:
             edit = edits[0]
-            require(type(edit) is list and len(edit) in (4, 5))
             old, new = edit[-2:]
-            bit(old)
-            bit(new)
-            require(old != new)
             if edit[0] == "bit":
                 name = edit[1]
-                require(
-                    len(edit) == 4 and name in (x, y) and self.vertices[name][1] == old
-                )
+                require(name in (x, y) and self.vertices[name][1] == old)
                 label = 1 if name == x else 2
                 self.vertices[name] = (self.vertices[name][0], new)
             else:
-                require(edit[0] == "edge" and len(edit) == 5)
                 edge = tuple(edit[1:3])
                 require(edge in ((x, y), (y, x)) and (edge in self.edges) == old)
                 label = 3 if edge == (x, y) else 4

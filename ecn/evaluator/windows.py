@@ -69,6 +69,60 @@ memory = api(psapi, "GetProcessMemoryInfo", [handle, pointer, dword])
 current = api(kernel, "GetCurrentProcess", [], handle)
 available = api(kernel, "GlobalMemoryStatusEx", [pointer])
 set_mask = api(kernel, "SetProcessAffinityMask", [handle, size])
+volume_path = api(kernel, "GetVolumePathNameW", [wt.LPCWSTR, wt.LPWSTR, dword])
+volume_name = api(
+    kernel, "GetVolumeNameForVolumeMountPointW", [wt.LPCWSTR, wt.LPWSTR, dword]
+)
+open_volume = api(
+    kernel,
+    "CreateFileW",
+    [wt.LPCWSTR, dword, dword, pointer, dword, dword, handle],
+    handle,
+)
+device_control = api(
+    kernel,
+    "DeviceIoControl",
+    [handle, dword, pointer, dword, pointer, dword, pointer, pointer],
+)
+
+
+class DiskExtent(ct.Structure):
+    _fields_ = [("disk", dword), ("offset", ticks), ("length", ticks)]
+
+
+class VolumeExtents(ct.Structure):
+    _fields_ = [("count", dword), ("entries", DiskExtent * 64)]
+
+
+def disk_numbers(path):
+    """Read volume placement metadata without opening any disk for data access."""
+    mount = ct.create_unicode_buffer(32768)
+    name = ct.create_unicode_buffer(128)
+    checked(volume_path(str(path.resolve(strict=True)), mount, len(mount)))
+    checked(volume_name(mount.value, name, len(name)))
+    volume = open_volume(name.value.rstrip("\\"), 0, 7, None, 3, 0, None)
+    if volume == pointer(-1).value:
+        raise ct.WinError(ct.get_last_error())
+    try:
+        result = VolumeExtents()
+        length = dword()
+        checked(
+            device_control(
+                volume,
+                0x00560000,
+                None,
+                0,
+                ct.byref(result),
+                ct.sizeof(result),
+                ct.byref(length),
+                None,
+            )
+        )
+        if not 1 <= result.count <= len(result.entries):
+            raise ValueError("invalid volume extent count")
+        return {entry.disk for entry in result.entries[: result.count]}
+    finally:
+        checked(close(volume))
 
 
 class MemoryStatus(ct.Structure):

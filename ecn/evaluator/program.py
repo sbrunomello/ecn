@@ -15,6 +15,7 @@ from .world import schedule, micro_schedule
 from .diagnostics import locality, shuffled_loss, project
 from .session import append
 from .preflight import canary
+from .review import review, comparisons
 from shutil import disk_usage
 from ecn.analysis import scored, reproduce
 from ecn.learner.wire import encode, require
@@ -34,7 +35,7 @@ def groups():
             yield key, other
 
 
-def run_matrix(root, execute):
+def run_matrix(root, execute, reserve=None):
     rows = planned()
     ledger = root / "executions.jsonl"
     require(not ledger.exists(), "attempt already recorded")
@@ -42,6 +43,12 @@ def run_matrix(root, execute):
         try:
             for group in groups():
                 started = datetime.now(timezone.utc).isoformat()
+                if reserve is not None:
+                    try:
+                        reserve(len(group))
+                    except Exception as exc:
+                        append(progress, dict(ids=group, status="unstarted", reason=str(exc)))
+                        raise
                 append(progress, dict(ids=group, started=started, status="running"))
                 try:
                     results = execute(group)
@@ -118,7 +125,22 @@ def restore_job(archive, output):
         restore_file(archive, record, output / name)
 
 
-def audit_program(root, archives):
+def restore_pair(first, second, output):
+    manifest = (first / "storage.json").read_bytes()
+    require(manifest == (second / "storage.json").read_bytes(), "archive disagreement")
+    restore_job(first, output)
+    with TemporaryDirectory(dir=output.parent) as scratch:
+        mirror = Path(scratch) / "mirror"
+        restore_job(second, mirror)
+        for path in output.iterdir():
+            require(
+                sha256(path.read_bytes()).digest()
+                == sha256((mirror / path.name).read_bytes()).digest(),
+                "replica divergence",
+            )
+
+
+def audit_program(root, archives, scratch_root=None):
     """Recompute scores and inputs after staging has been drained."""
     summary = json.loads((root / "summary.json").read_bytes())
     rows = list(map(json.loads, (root / "executions.jsonl").read_bytes().splitlines()))
@@ -128,20 +150,36 @@ def audit_program(root, archives):
         {r["logical"]: r["physical"] for r in rows}
         == {r["logical"]: r["physical"] for r in planned()}
     )
+    require(
+        all(r["alias"] == (r["logical"] != r["physical"]) for r in rows),
+        "alias mismatch",
+    )
+    details = {}
+    for methods in summary["worlds"]:
+        require(methods["A0"] == methods["B1"], "A0 alias mismatch")
+        for phase in PHASES:
+            original = methods["ECN"]["phases"][phase]
+            require(
+                all(
+                    m["phases"][phase]["input_sha256"] == original["input_sha256"]
+                    for m in methods.values()
+                ),
+                "paired input mismatch",
+            )
+            require(
+                methods["A2"]["phases"][phase]["trace_sha256"]
+                == original["trace_sha256"],
+                "scan divergence",
+            )
     for row in rows:
         if row["alias"]:
             continue
         key = row["physical"]
         _, world, task = key.split("/", 2)
         first, second = [destination / key for destination in archives]
-        require(
-            (first / "storage.json").read_bytes()
-            == (second / "storage.json").read_bytes(),
-            "archive disagreement",
-        )
-        with TemporaryDirectory(dir=root) as scratch:
+        with TemporaryDirectory(dir=scratch_root) as scratch:
             directory = Path(scratch) / "verified"
-            restore_job(first, directory)
+            restore_pair(first, second, directory)
             if task.startswith("micro/"):
                 trace = (directory / "micro.jsonl").read_bytes()
                 metrics = reproduce(trace.splitlines())
@@ -163,18 +201,39 @@ def audit_program(root, archives):
                         metrics == summary["worlds"][int(world)][task]["phases"],
                         "summary mismatch",
                     )
-    return summary
+                    details[key] = review(directory)
+    return dict(
+        cohort="pilot", comparisons=comparisons(summary["worlds"]), details=details
+    )
 
 
 def report_outputs(root, archives, rows):
     """Rebuild pilot charts and projections only after the complete ledger is verified."""
-    from ecn.figures import plots, chronology
+    from ecn.figures import plots, chronology, locality_plot
 
     start = monotonic()
     cpu = process_time()
-    summary = audit_program(root, archives)
+    verified = audit_program(root, archives, root)
+    commit(root / "analysis.json", encode(verified))
+    summary = json.loads((root / "summary.json").read_bytes())
     figures = root / "figures"
     plots(summary["worlds"], figures, "pilot")
+    by_id = {row["physical"]: row for row in rows}
+    cells = []
+    for world in range(4):
+        records = []
+        for size in (16, 64, 128):
+            for denominator in (16, 4):
+                prefix = f"pilot/{world}/micro/{size}/{denominator}/"
+                records.append(
+                    dict(
+                        size=size,
+                        denominator=denominator,
+                        methods=[by_id[prefix + method] for method in ("ECN", "A2")],
+                    )
+                )
+        cells.append(records)
+    locality_plot(cells, figures, "pilot")
     for i in range(4):
         with TemporaryDirectory(dir=root) as scratch:
             path = Path(scratch) / "ecn"
@@ -325,7 +384,6 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
 
     def execute_group(group, launchers):
         nonlocal completed, raw_used, stored_used
-        reserve(len(group))
         start = monotonic()
         cpu = process_time()
         _, world, task = group[0].split("/", 2)
@@ -443,7 +501,18 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
                         preserve(directory, targets)
             raise
 
-    rows = run_matrix(root, execute)
+    try:
+        rows = run_matrix(root, execute, reserve)
+    finally:
+        for destination in archives:
+            for name in ("executions.jsonl", "progress.jsonl"):
+                path = root / name
+                if path.exists():
+                    data = path.read_bytes()
+                    commit(destination / name, data)
+                    require(
+                        (destination / name).read_bytes() == data, "ledger readback"
+                    )
     require(
         completed == 92 and all(len(methods) == 11 for methods in summaries),
         "incomplete pilot",
@@ -452,9 +521,8 @@ def run_program(root, package, masters, archives, learner_cpu, capacity):
     report_outputs(root, archives, rows)
     for destination in archives:
         for name in (
-            "executions.jsonl",
-            "progress.jsonl",
             "summary.json",
+            "analysis.json",
             "projections.json",
         ):
             data = (root / name).read_bytes()

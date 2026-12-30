@@ -66,20 +66,46 @@ def verify_checkpoint(directory):
     return raw
 
 
-def replay_tail(directory, package, master, rename=False):
+def replay_tail(directory, package, master, rename=False, plan=None, launcher=launch):
     """Reconstruct the next transaction without modifying the preserved journal."""
     checkpoint = verify_checkpoint(directory)
-    cursor = json.loads((directory / "checkpoints.jsonl").read_bytes().splitlines()[-1])
+    cursors = list(
+        map(json.loads, (directory / "checkpoints.jsonl").read_bytes().splitlines())
+    )
+    cursor = cursors[-1]
     phase = cursor["phase"]
-    with (directory / f"{phase}.jsonl").open("rb") as handle:
-        handle.seek(cursor["journal_bytes"])
-        records = handle.readlines()
+    mode = json.loads(checkpoint)["phase"]
+    index = cursor["index"] + 1
+    if plan is not None:
+        sequence = list(plan)
+        require(len(cursors) <= len(sequence), "checkpoint outside schedule")
+        for entry, (name, number, _) in zip(cursors, sequence):
+            require(
+                (entry["phase"], entry["index"]) == (name, number),
+                "schedule divergence",
+            )
+        if len(cursors) == len(sequence):
+            return checkpoint
+        phase, index, mode = sequence[len(cursors)]
+        if phase == "adaptive" and index == 0:
+            trained = next(row for row in reversed(cursors) if row["phase"] == "inner")
+            checkpoint = (directory / trained["file"]).read_bytes()
+            require(digest(checkpoint) == trained["sha256"], "adaptive source checksum")
+    offsets = {row["phase"]: row["journal_bytes"] for row in cursors}
+    path = directory / f"{phase}.jsonl"
+    if not path.is_file():
+        return verify_checkpoint(directory)
+    with path.open("rb") as handle:
+        handle.seek(offsets.get(phase, 0))
+        records = handle.readlines(5 << 20)
     if not records:
-        return checkpoint
+        return verify_checkpoint(directory)
     world = World(master, rename)
-    reset, events = world.start(phase, cursor["index"] + 1)
+    reset, events = world.start(phase, index)
     state = json.loads(checkpoint)
-    with Worker(package, state["method"], state["phase"], checkpoint) as worker:
+    with Worker(
+        package, state["method"], mode, checkpoint, launcher=launcher
+    ) as worker:
 
         def consume(expected):
             require(records and records.pop(0) == expected, "journal divergence")

@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from ecn.evaluator.launch import authorize, launch_pilot
+from ecn.evaluator.launch import verify_placement, verify_alias
 
 
 class Launch(unittest.TestCase):
@@ -41,6 +42,32 @@ class Launch(unittest.TestCase):
         with patch("ecn.evaluator.launch.node", return_value="fixture"):
             with self.assertRaisesRegex(ValueError, "independent"):
                 authorize(self.config, self.manifest)
+
+    def test_shared_disk(self):
+        with self.assertRaisesRegex(ValueError, "physical"):
+            verify_placement([{0, 1}, {1, 2}])
+        verify_placement([{0}, {1}])
+        with self.assertRaises(ValueError):
+            verify_placement([set(), {1}])
+
+    def test_alias_control(self):
+        self.assertEqual(verify_alias([b"one", b"one"]), True)
+        with self.assertRaises(ValueError):
+            verify_alias([b"one", b"two"])
+
+    def test_no_entropy_before_probe(self):
+        self.data["commitment"] = "draw"
+        with (
+            patch("ecn.evaluator.launch.authorize", return_value=self.data),
+            patch(
+                "ecn.evaluator.launch.probe",
+                side_effect=ValueError("preflight failure"),
+            ),
+            patch("ecn.evaluator.launch.urandom") as entropy,
+        ):
+            with self.assertRaisesRegex(ValueError, "preflight"):
+                launch_pilot(self.config, self.manifest)
+            entropy.assert_not_called()
 
     def test_mismatched_plan(self):
         self.data["capacity_plan_sha256"] = "0" * 64

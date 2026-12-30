@@ -74,6 +74,22 @@ class Program(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "capacity"):
             check_reservation(16 * gib, 10 * gib, 10 * gib + 1, 2)
 
+    def test_capacity_stop_before_start_preserves_unstarted_ids(self):
+        def reserve(count):
+            check_reservation(16 << 30, 12 << 30, 0, count)
+
+        with self.assertRaisesRegex(ValueError, "capacity"):
+            run_matrix(self.base, self.fail, reserve)
+        rows = [
+            json.loads(line)
+            for line in (self.base / "executions.jsonl").read_bytes().splitlines()
+        ]
+        self.assertEqual(len(rows), 96)
+        self.assertTrue(all(row["status"] == "unstarted" for row in rows))
+        stop = json.loads((self.base / "progress.jsonl").read_bytes())
+        self.assertEqual(stop["status"], "unstarted")
+        self.assertIn("capacity", stop["reason"])
+
     def test_failed_prefix(self):
         def fixture(pair):
             if pair[0].endswith("B1"):

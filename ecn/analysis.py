@@ -132,7 +132,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["reproduce"])
     parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--archives", nargs=2, type=Path)
+    parser.add_argument("--scratch", type=Path)
     args = parser.parse_args()
+    if args.archives:
+        from .evaluator.program import audit_program
+
+        result = audit_program(args.run_dir, args.archives, args.scratch)
+        print(encode(result).decode(), end="")
+        raise SystemExit(0)
     files = sorted(
         p
         for p in args.run_dir.glob("*.jsonl")

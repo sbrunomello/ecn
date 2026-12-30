@@ -108,3 +108,28 @@ py -3.14 -m ecn.runner pilot --config configs/e01-v2.json --manifest private/pil
 ```
 
 Use the offline plotting environment for this command. The launcher uses a fresh staging run ID and produces the physical ledger, summary, charts and resource projections only after the required jobs. The confirmation command remains disabled.
+
+## Independent review and locality plot
+
+Run the restricted fixture above first. In the same Python session, use the following commands to recompute the public review from the journals. The archive timings describe the original temporary copies. The review serializes tuple keys as JSON arrays.
+
+```python
+import json
+from ecn.evaluator.review import review, comparisons
+from ecn.learner.wire import encode
+from ecn.figures import locality_plot
+
+reference = Path("evidence/goal-02")
+saved = json.loads((reference / "review-conformance.json").read_bytes())
+reviews = {method: review(root / method) for method in rows}
+assert json.loads(encode(reviews)) == saved["reviews"]
+assert comparisons([rows]) == saved["comparisons"]
+data = json.loads((reference / "figures/locality.json").read_bytes())
+locality_plot(data["worlds"], root / "figures", data["cohort"])
+```
+
+The public worker digest identifies the historical package. Compare the deterministic records independently of elapsed time and package changes. For a completed approved pilot, point the audit at the staging run and both matching archive run directories. Use an existing temporary scratch parent with access restricted to the reviewer.
+
+```powershell
+py -3.14 -S -m ecn.analysis reproduce --run-dir $run --archives $primary $mirror --scratch $scratch
+```

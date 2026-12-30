@@ -69,3 +69,23 @@ Program-level evidence must survive staging removal. Verify the ordered file man
 ### Proposed capacity alternative
 
 The standard 96 GiB reservation remains the default. The [measured proposal](../../evidence/goal-02/CAPACITY.md) requires an explicit owner decision. The evaluator accepts a measured plan only when the owner manifest includes the reviewed plan digest and an approval reference. Reserve 16 GiB per independent archive, 8 GiB staging and 4 GiB of each archive for ancillary output. Before each group, require sufficient uncompressed capacity for its entire worst-case allocation. Track raw bytes, stored bytes and manifests. Stop before a group that cannot fit, and record all outstanding IDs. A smaller plan never changes the job limits, schedules or acceptance criteria.
+
+## Integrity verification increment
+
+T01/T07/T09 accept only well-formed public records, including exact edit shapes, role coordinates, revision relationships and bounded UTF-8 frames. Use the E01 episode length of 32 for end-of-episode permission. A rejected transaction must preserve the prior checkpoint. Test all message kinds and private-field injection. The replay cursor identifies the next scheduled episode, including phase transitions and the adaptive fork. Rebuild from a verified checkpoint and compare the original canonical journal before releasing any additional input. A partial or conflicting record remains a failure. Exercise worker termination immediately before and after promotion, after an empty edit and at a pending forecast.
+
+The offline check must independently reconstruct groups and scores from each restored archive, compare both copies and reject any mismatch in the alias, trace, checkpoint, evidence record or derived summary. Synthetic conformance fixtures use the public development seed and short schedules. They do not authorize new worlds or experimental manifests.
+
+## Descriptive reporting
+
+T08/T09/T10 derive strata by opcode, change versus empty and matched versus background-only. Recompute contribution vectors and fit responsibilities against the observed public label. Use the final inner checkpoint to attach a candidate's first evidence ID to a fit discrepancy and count distinct held-out ordered bindings. The number of matched events and the number of distinct pairs are separate. Report both and preserve cases with no admissions. Use per-world contrasts and descriptive quartiles only for the pilot. The two-replica offline review must work without re-running any method.
+
+For B4, independently accumulate the exact marginal as a product of pre-update probabilities for each row and head. Compare the whole bank of counts, all selectors and the selected score and tie count after every fit episode. Frozen and inner blocks must preserve counts and selectors. Adaptive scoring restarts from the selected training state. This checks the factorial implementation by an independent arithmetic path.
+
+## Host placement verification
+
+The Windows preflight queries volume disk extents using a metadata-only handle with zero requested access. Require disjoint disk numbers, independent reservation identifiers and sufficient free bytes. Shared staging capacity is charged to the archive volume when applicable. Test a repeated disk identity and a failed metadata query before seed access. The survey checks the physical layout, while the owner confirms reservation and access permissions.
+
+Before the table is accessed, the evaluator repeats the public A0/B1 equality fixture through the restricted worker and checks a bounded write and readback at both archive destinations. Require all bytes and the expected CPU separation. This is an ancillary charge. Test a failed equality check and preserve the attempted prefix, including the terminal ledger, even when a later job fails. Use the pinned build identities and the configuration digest for the documented host.
+
+For the locality figure, plot both measured graph reads and elapsed seconds for the six cells in protocol order. Require byte-identical public traces and equal realized losses before rendering. Preserve the raw per-cell inputs. The development chart uses the existing public fixture. A pilot chart requires all four complete worlds.

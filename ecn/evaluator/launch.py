@@ -10,16 +10,53 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 from hashlib import sha256
 from os import urandom
+from time import monotonic, process_time
+from io import BytesIO
 
 from ecn.learner.wire import encode, require, unique
 from .archive import archive, restore
 from .job import commit
 from .manifest import load_pilot, draw_table
 from .preflight import canary
-from .supervisor import package
+from .supervisor import package, Worker
+from .session import episode
+from .world import World
 from .program import run_program
 
 PLAN_SHA256 = "6b39e460ea9785ffbca5e0bab38770cb5a8d8648778382d1a5eb252057af7497"
+
+
+def verify_placement(disks):
+    require(
+        len(disks) == 2 and all(disks) and disks[0].isdisjoint(disks[1]),
+        "independent physical disks required",
+    )
+
+
+def verify_alias(traces):
+    require(len(traces) == 2 and traces[0] and traces[0] == traces[1], "A0/B1 mismatch")
+    return True
+
+
+def control_fixture(staging):
+    from .container import AppContainer
+    from .windows import supervisor_limits
+
+    traces = []
+    costs = []
+    with TemporaryDirectory(dir=staging) as temp, supervisor_limits() as cpu:
+        worker = Path(temp) / "worker.pyz"
+        package(worker)
+        for method in ("A0", "B1"):
+            log = BytesIO()
+            with AppContainer(cpu) as launcher:
+                require(canary(launcher), "private-file access")
+                with Worker(worker, method, "fit", launcher=launcher) as process:
+                    episode(World(bytes([21]) * 32), "fit", 0, process.exchange, log)
+                costs.append(process.usage)
+            traces.append(log.getvalue())
+    verify_alias(traces)
+    return dict(trace_sha256=sha256(traces[0]).hexdigest(), events=32, resources=costs)
 
 
 def authorize(config, manifest):
@@ -104,23 +141,26 @@ def authorize(config, manifest):
 
 
 def probe(data):
-    from .container import AppContainer
-    from .windows import host_resources
+    from .windows import host_resources, disk_numbers
 
+    started = monotonic()
+    cpu = process_time()
     host = host_resources()
     require(
         host["available_bytes"] >= 2 << 30 and host["logical_cpus"] >= 2,
         "host capacity",
     )
-    with AppContainer() as launcher:
-        require(canary(launcher), "private-file access")
     paths = [Path(p) for p in data["archives"]]
+    disks = [disk_numbers(path) for path in paths]
+    verify_placement(disks)
+    alias = control_fixture(Path(data["staging"]))
     with (
         TemporaryDirectory(dir=paths[0]) as first,
         TemporaryDirectory(dir=paths[1]) as second,
     ):
         roots = [Path(first), Path(second)]
-        sample = b"ECN preflight\n" * 1024
+        sample = b"ECN preflight\n" * 65536
+        begin = monotonic()
         record = archive(sample, roots, "probe")
         require(
             all(restore(path, record) == sample for path in roots), "restore failure"
@@ -131,6 +171,13 @@ def probe(data):
         token="AppContainer",
         capabilities=0,
         restore="verified",
+        physical_disks=[sorted(group) for group in disks],
+        free_bytes=[disk_usage(path).free for path in paths],
+        a0_b1=alias,
+        archive_probe_bytes=len(sample),
+        archive_probe_seconds=monotonic() - begin,
+        elapsed_seconds=monotonic() - started,
+        supervisor_cpu=process_time() - cpu,
     )
 
 

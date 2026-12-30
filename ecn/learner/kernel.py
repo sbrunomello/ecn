@@ -87,7 +87,7 @@ class Kernel:
         require(not self.closed and self.episode == msg["episode"])
         rev = self.graph.revision
         if kind == "end":
-            require(self.pending is None)
+            require(self.pending is None and rev == 32)
             if self.method == "B4" and self.phase == "fit":
                 self.model.select()
                 self.version += 1
@@ -120,8 +120,13 @@ class Kernel:
             )
         else:
             require(self.pending is not None and msg["post_revision"] == rev + 1)
+            reads = self.graph_reads
             row = self.row(0)
-            label = self.graph.apply(*row.pair, msg["edits"])
+            try:
+                label = self.graph.apply(*row.pair, msg["edits"])
+            except ValueError:
+                self.graph_reads = reads
+                raise
             self.learn(Row(row.opcode, row.f, row.pair, label, row.evidence))
             self.pending = None
             self.forecast = None
