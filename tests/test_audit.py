@@ -25,12 +25,14 @@ class Audit(unittest.TestCase):
                 [
                     ("fit", 0, "fit"),
                     ("inner", 0, "inner"),
+                    ("fit", 1, "fit"),
+                    ("inner", 1, "inner"),
                     ("frozen", 0, "frozen"),
                     ("adaptive", 0, "fit"),
                 ],
                 source,
             )
-            self.assertEqual(verify_b4(source), 16)
+            self.assertEqual(verify_b4(source), 24)
             path = source / "fit-0.json"
             state = json.loads(path.read_bytes())
             state["state"]["selectors"][0] = [-1, 4]

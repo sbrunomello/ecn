@@ -22,6 +22,12 @@ class Supervisor(unittest.TestCase):
 
     def test_package(self):
         with ZipFile(self.path) as archive:
+            self.assertTrue(
+                all(
+                    info.date_time == (1980, 1, 1, 0, 0, 0)
+                    for info in archive.infolist()
+                )
+            )
             self.assertFalse(any("evaluator" in name for name in archive.namelist()))
             self.assertNotIn("ecn/runner.py", archive.namelist())
         second = self.path.with_name("second.pyz")

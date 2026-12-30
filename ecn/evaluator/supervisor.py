@@ -7,7 +7,7 @@ import subprocess
 import sys
 from threading import Timer
 from time import monotonic
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from ecn.learner.wire import decode, encode, require, probabilities, unique
 from ecn.learner.worker import FRAME_LIMIT
@@ -35,10 +35,10 @@ def package(path):
     with ZipFile(path, "x") as archive:
         for source in sources:
             archive.writestr(
-                source.relative_to(root.parent).as_posix(), source.read_bytes()
+                ZipInfo(source.relative_to(root.parent).as_posix()), source.read_bytes()
             )
         archive.writestr(
-            "__main__.py", "from ecn.learner.worker import framed\nframed()\n"
+            ZipInfo("__main__.py"), "from ecn.learner.worker import framed\nframed()\n"
         )
 
 

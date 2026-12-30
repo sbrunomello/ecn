@@ -11,3 +11,5 @@ Development wheel at 6d3c2c1 sha256 eca79d559dc9b09b727703320a146e42727c4380101c
 Development wheel with recovery and replica audit sha256 8c7d7f6ad1e12e0d17831595ef172ea3152f964fa0d788ca07a9bc09fd1b176d
 
 D: pilot wheel sha256 6a7ebde03a4b1cc83b32c6e7a3b4cdaf25fb267e0fdf5309fc9c2398d29b7863
+
+Pilot wheel with interleaved B4 verification and deterministic ZIP sha256 571dfe87ccb9563625a6cd7ba7be43de4941cec06fb75dc6152d5ef7b61e8eb5

@@ -3,6 +3,7 @@
 from fractions import Fraction
 from itertools import product
 import json
+from contextlib import ExitStack
 
 from .oracle import Oracle
 from ecn.learner.wire import require
@@ -75,19 +76,23 @@ class Bank:
 def verify_b4(directory):
     bank = Bank()
     selections = 0
-    for phase in ("fit", "inner", "frozen", "adaptive"):
-        path = directory / f"{phase}.jsonl"
-        if not path.exists():
-            continue
-        number = 0
-        with path.open("rb") as handle:
+    # The phase files are separate, but fit and inner episodes alternate.
+    # Replay in checkpoint order so that each inner block sees its own bank.
+    with ExitStack() as stack:
+        streams = {}
+        index = stack.enter_context((directory / "checkpoints.jsonl").open("rb"))
+        for cursor in map(json.loads, index):
+            phase, number = cursor["phase"], cursor["index"]
+            if phase not in streams:
+                streams[phase] = stack.enter_context(
+                    (directory / f"{phase}.jsonl").open("rb")
+                )
+            handle = streams[phase]
+            fitting = phase == "fit" or (phase == "adaptive" and number % 16 < 8)
             for row in map(json.loads, handle):
                 kind = row["kind"]
                 if kind == "reset":
                     graph = Oracle(row["vertices"], row["edges"])
-                    fitting = phase == "fit" or (
-                        phase == "adaptive" and number % 16 < 8
-                    )
                 elif kind == "stimulus":
                     x, y = row["actor"], row["target"]
                     opcode = row["opcode"]
@@ -113,5 +118,14 @@ def verify_b4(directory):
                         (directory / f"{phase}-{number}.json").read_bytes()
                     )
                     bank.check(checkpoint)
-                    number += 1
+                    require(
+                        handle.tell() == cursor["journal_bytes"], "B4 cursor mismatch"
+                    )
+                    break
+            else:
+                raise ValueError("missing B4 episode")
+        require(
+            all(not handle.read(1) for handle in streams.values()),
+            "unverified B4 input",
+        )
     return selections
