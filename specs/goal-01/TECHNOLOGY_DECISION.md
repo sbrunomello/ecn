@@ -1,6 +1,6 @@
 # ADR 001 · Implementation language for the first E01 reference
 
-**Proposed decision** Use a single pinned CPython 3.14 build for the first implementation, subject to project-owner approval. Start with standard-library records, integer-indexed storage, five scalar probabilities and process pipes. The learner and evaluator can share a wire specification. Their installations and authorities are separate. No language, dependency or hardware selection has been approved.
+**Accepted for the initial reference implementation.** On 2026-12-30 the project owner approved CPython 3.14 in the Goal 01 scientific review. Pin the exact patch build before the pilot. Start with standard-library records, integer-indexed storage, five scalar probabilities and process pipes. The learner and evaluator can share a wire specification. Their installations and authorities are separate. Dependency and host choices remain open.
 
 ## Workload and evidence
 
@@ -39,4 +39,4 @@ The one-point lead over Rust depends on the priority of iteration. Moving one we
 
 Binary-valued observed features and categorical uncertainty already have explicit types. “Unknown” is predictive probability over concrete edits. A ternary arithmetic or storage format solves no demonstrated E01 constraint, so no encoding experiment is proposed. Physical packing can later be measured with identical wire records and predictions.
 
-**Approval requested** Record approve/revise/reject, reviewer, date, target toolchain and pilot host in the Stage 02 implementation goal. Persistence backend, service framework, accelerator and license remain independent decisions. The pilot must record time per event, peak RSS, bytes per ART and replay agreement on the selected host.
+**Scope of approval.** Production technology remains open. Any optimization or migration proposal must identify a measured bottleneck, attach reproducible profiles and experimental results, and compare cost, quality and replay on equivalent workloads. Record the exact build, host and environment in the Stage 02 goal. Persistence backend, service framework, accelerator and license remain independent decisions. The pilot must record time per event, peak RSS, bytes per ART and replay agreement on the selected host.

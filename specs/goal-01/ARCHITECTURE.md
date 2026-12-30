@@ -2,6 +2,8 @@
 
 **Review artifact.** All five diagrams specify proposed behavior. A single host runs a trusted evaluator and an unprivileged learner process with deterministic single-threaded semantics. Bounded messages make the trust boundary independently testable. Process separation permits resource metering and prevents shared object references. A single-process test double is sufficient for unit fixtures.
 
+The first four figures describe the ECN method path. Each comparator runs in its own restricted method process using the same wire contract. B4 maintains only its fixed count bank and selectors. Its checkpoints include all counters, selected model indices and episode cursor. The trusted runner alone holds the global execution ledger and archive destinations.
+
 ## Logical architecture
 
 ```mermaid
@@ -42,7 +44,7 @@ Use versioned UTF-8 JSON Lines with exact field allowlists. Arrays preserve spec
 | Ack | Step, new revision, knowledge version | Permits next stimulus. Trainer either updates or keeps knowledge frozen according to the externally configured phase. |
 | End | Last acknowledged revision | Flush trace, record status and close session. |
 
-Transaction identity is the episode token plus step and message kind (reset/end are distinct). Training control declares fit or prospective block at its boundary. Only learner mode and allowed updates are needed. The evaluator retains seed, replicate, hidden rule/branch, split identifier and future stimuli. Every method receives the same authorized mode signals. The initial protocol version is integer 1. Encode an attribute edit as the tagged tuple [bit, vertex, old, new], an edge edit as [edge, source, target, oldPresence, newPresence], and an empty edit as an empty array. The tags are literal strings and coordinate values are integers 0 or 1. Carry edits as an array of these tuples (length zero or one). Require post-revision = pre-revision + 1 and step = pre-revision. Resolve roles only against the stored stimulus. Reset and end use their own message kind plus episode token, without a numeric step. The evaluator assigns checkpoint/run context out of band and the learner cannot choose its mode.
+Transaction identity is the episode token plus step and message kind (reset/end are distinct). Training control declares fit or prospective block at its boundary. Only learner mode and allowed updates are needed. The evaluator retains seed, replicate, hidden rule/branch, split identifier and future stimuli. Every method receives the same authorized mode signals. The wire schema version remains integer 1 under experimental protocol v2. Encode an attribute edit as the tagged tuple [bit, vertex, old, new], an edge edit as [edge, source, target, oldPresence, newPresence], and an empty edit as an empty array. The tags are literal strings and coordinate values are integers 0 or 1. Carry edits as an array of these tuples (length zero or one). Require post-revision = pre-revision + 1 and step = pre-revision. Resolve roles only against the stored stimulus. Reset and end use their own message kind plus episode token, without a numeric step. The evaluator assigns checkpoint/run context out of band and the learner cannot choose its mode.
 
 ```mermaid
 sequenceDiagram
@@ -98,9 +100,10 @@ flowchart LR
         Seeds[Private seed manifest] --> Env[World and answer stream]
         Env --> Gate[Forecast barrier and scorer]
         Gate --> Store[Immutable run evidence]
+        Store --> Ledger[Resource ledger and verified archive]
     end
     subgraph Restricted
-        L[Method process] --> Mem[Private bounded working set]
+        L[One isolated method e.g. ECN or B4] --> Mem[Private bounded working set]
     end
     Gate -->|Reset and stimulus| L
     L -->|Forecast only| Gate

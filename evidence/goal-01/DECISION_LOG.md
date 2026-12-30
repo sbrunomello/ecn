@@ -14,15 +14,17 @@ All E01 choices below are proposals within the approved [Theory v1.0](../../docs
 | D08 · Hidden rules vs public admissible outcomes | Expose a symmetrically defined edit alphabet and generic role features to every method. Sample condition-to-edit mappings privately per world. | Task-specific initialization, rule IDs, or features encoding whether a guard fired would answer the benchmark. Audit methods and canaries. |
 | D09 · Independent evaluation vs reusable dynamics | Fresh group-disjoint entity tokens and episodes within each world, new private rule worlds across replicates. | New rule tables only at test time would confound H01 with regime adaptation. |
 | D10 · Canonical protocol requests pilot-informed margins but Stage 01 requires concrete thresholds | Propose explicit margins and sample size now, allow versioned changes on separate pilots, lock before confirmatory access. | Retrospective tuning and optional stopping invalidate the stated inference. |
-| D11 · Implementation fit | Recommend CPython for this small inspectable model, with a one-point decision margin over Rust. | Reconsider after a measured bottleneck. [ADR and sensitivity analysis](../../specs/goal-01/TECHNOLOGY_DECISION.md). |
+| D11 · Implementation fit | Owner approved CPython 3.14 for the initial reference on 2026-12-30, with a one-point decision margin over Rust. | Reconsider after a measured bottleneck. [ADR and sensitivity analysis](../../specs/goal-01/TECHNOLOGY_DECISION.md). |
+| D12 · Grammar-matched comparison | B4 fits a fixed bank of all public single-feature partitions and unconditional heads. The five paired contrasts use the ninth order statistic. | Discovery and superiority have separate decisions. Omitting B4 would leave grammar alignment uncontrolled. |
+| D13 · Global resource authorization | Count all main jobs, diagnostic replays and shared archival work. Require pilot projections and a signed global budget before confirmation. | A per-job cap alone cannot reserve enough compute or two recoverable evidence copies. |
 
 ## Review decisions requested from the owner
 
 | ID | Open decision | When it matters |
 | --- | --- | --- |
 | O1 | Approve, revise or reject proposed schema, mixture/weights, credit, grammar, gates and budget profile. | Before assigning implementation. Proposals remain versioned E01 choices. |
-| O2 | Approve implementation technology and select toolchain, packaging, pilot host and OS enforcement mechanism. | Before Stage 02. Confirm resource feasibility in pilot. |
-| O3 | Review pilot distributions and fix final margins, number of worlds, ceilings and preregistration version. Name custodian and determine seed-release timing. | Before generating or unsealing confirmation for evaluation. |
+| O2 | Pin the approved CPython 3.14 patch build and select packaging tools, pilot host and OS enforcement mechanism. | Before Stage 02. Confirm resource feasibility in pilot. |
+| O3 | Review pilot distributions and both projections, approve the global budget, archive destinations/retention and preregistration v2 or a versioned revision. Name custodian and determine seed-release timing. | Before generating or unsealing confirmation for evaluation. |
 | O4 | License, long-term storage engine, hardware targets beyond pilot and future numerical encodings. | Unsettled project choices. Flat versioned evidence records suffice for this design. |
 | O5 | Decide whether later work should broaden observation, multi-edit semantics, composition, simulation or MCR. | Separate roadmap gates after relevant evidence. |
 

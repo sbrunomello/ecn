@@ -24,7 +24,8 @@ The requested branch was created directly from that revision. The audit read all
 Design commit 4d1bcb4923f3d252a97d49e1cefaf3a6182c2e17 contains the eight SDD documents.
 The branch feature/goal-01-formal-reference-model adds only documentation and rendered design figures.
 Canonical files can be compared byte-for-byte with the baseline using the commands below.
-The validated design-and-evidence snapshot is ae548c86b3a21213cb23f293509090ab4994bd2f. The initial push tracked origin/feature/goal-01-formal-reference-model with an empty porcelain status. The publication revision is the head commit of the draft review linked in the [final report](../FINAL_REPORT.md).
+The initial validated design-and-evidence snapshot is ae548c86b3a21213cb23f293509090ab4994bd2f. The initial push tracked origin/feature/goal-01-formal-reference-model with an empty porcelain status. The publication revision is the head commit of the draft review linked in the [final report](../FINAL_REPORT.md).
+Scientific review corrections started from the clean published draft at a9db95ad087993b9fcce314d54667aa58d37904d on the same branch. Compare that revision to the PR head to isolate the correction set.
 A Git commit cannot include its own future object ID. Resolve the head and its tree from Git after checkout.
 
 ~~~sh

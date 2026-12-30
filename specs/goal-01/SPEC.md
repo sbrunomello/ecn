@@ -12,13 +12,13 @@ We reviewed [agent constraints](../../AGENTS.md), the [overview](../../README.md
 | R02 | Use variable-bound ARTs, learned numerical parameters and bounded event-local activation. | AC2 checks enumeration and probability conservation against hand fixtures and a scan. |
 | R03 | Commit a normalized forecast before learning the actual edit. Distinguish abstention mass, an observed empty edit and invalid input. | AC2 and AC3 check concrete scores, ordering and isolation. |
 | R04 | Attribute parameter evidence and generate structural proposals only from actual training data. | AC4 checks fractional credit, lineage, prospective selection and rollback. |
-| R05 | Give every method equivalent observations, feedback permissions and ceilings. Measure the entire computation. | AC5 pairs identical streams and includes index, selection and recorder costs. |
-| R06 | Test H01 independently on previously unseen identities. Report frozen and adaptive results separately. | AC6 fixes statistical comparisons, controls, failures and effect size before unsealing. |
-| R07 | Preserve replayable artifacts and protect the fixed kernel. | AC3, AC5 and AC7 require isolation, deterministic restart and an independently recomputable score. |
+| R05 | Give every method equivalent observations, feedback permissions and ceilings. Measure the entire computation. | AC5 pairs streams, reconciles all physical jobs and gates confirmation on the signed global budget. |
+| R06 | Test H01 independently on previously unseen identities. Report frozen and adaptive results separately. | AC6 fixes five primary comparisons including grammar-matched B4 and reports structural attribution separately from superiority. |
+| R07 | Preserve replayable artifacts and protect the fixed kernel. | AC3, AC5 and AC7 require isolation, deterministic restart, hashed archives and independently reproducible comparison charts. |
 
 ## Design decisions to review
 
-The theory leaves grounding, scheduling, overlap, novelty, search and selection open. For E01 we propose fully observed small graphs, two ordered event roles, a five-edit alphabet, one-step activation, a mixture with fractional credit and prospective single-proposal admission. A passive evaluator supplies stimuli. The split between observed graph updates and learning is essential even when knowledge is frozen. The technology recommendation is provisional. Each design choice can be rejected in review without altering Theory v1.0.
+The theory leaves grounding, scheduling, overlap, novelty, search and selection open. For E01 we propose fully observed small graphs, two ordered event roles, a five-edit alphabet, one-step activation, a mixture with fractional credit and prospective single-proposal admission. A passive evaluator supplies stimuli. The split between observed graph updates and learning is essential even when knowledge is frozen. The owner approved CPython 3.14 for the initial reference implementation. Each design choice can be rejected in review without altering Theory v1.0.
 
 ## Reading and execution order
 

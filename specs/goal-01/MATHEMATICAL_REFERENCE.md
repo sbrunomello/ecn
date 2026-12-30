@@ -64,6 +64,25 @@ Budget per epoch is at most $64\times256$ shadow-row rescoring operations plus o
 
 **Gate example.** For one added guarded ART, $\Delta c=2$. Gross prospective gain of 8 bits across 256 rows yields $(8-4)/256=0.015625$ bits/event. This meets the gain floor. A loss increase of 0.11 bits/event in a protected opcode would still reject the change. These numbers illustrate the decision function.
 
+## B4 · Grammar-Matched Rule Learner
+
+B4 is a fixed-bank Bayesian rule selector. For each of the same eight opcodes its bank covers true and every one of the twelve literals $f_j=b$ on the six ordered role features. Each rule names one of the same four nonempty edit labels $k$ and predicts buckets $0,k,*$ on the public five-edit alphabet. B4 can use both polarities of a feature and learn a different outcome in each branch. This lets it represent the generator's intended condition and either direction of effect using observations alone. The method package receives no generator table, privileged noise rate or entity-specific priors.
+
+**Sufficient statistics.** Allocate five integer outcome counts per opcode/context ($8\cdot13\cdot5=520$ counters), initially zero. After a committed fit forecast receives an actual label $d$, increment the $d$ counter once in the true row and once in each of the six matching literal rows for that opcode. These are sufficient statistics for seven alternative partitions of the same records. Within each partition every observation occurs exactly once. No shared mixture, fractional credit, provisional/active/retired state or policy adaptation is involved.
+
+**Rule prediction and marginal fit.** Given a row with counts $n_d$, let $n_*=\sum_{d\notin\{0,k\}}n_d$ and $N=\sum_d n_d$. With bucket prior $(1,1,3)$, predict $(n_0+1)/(N+5)$ for 0, $(n_k+1)/(N+5)$ for $k$, and $(n_*+3)/(3(N+5))$ for each other label. Thus all cold-start classes have probability 1/5. Define the integrated probability of the ordered observations in this row by
+
+$$
+H(n,k)=\frac{(1)_{n_0}(1)_{n_k}(3)_{n_*}}{(5)_N\,3^{n_*}},\qquad
+(a)_s=\prod_{i=0}^{s-1}(a+i),\quad(a)_0=1.
+$$
+
+This follows by multiplying the pre-update concrete probabilities within the row. The row sequences are conditional on the observed inputs, so there is no multinomial permutation factor.
+
+**Selection.** Initialize each opcode selector to true with $k=1$. At the end of each fit episode, for each opcode evaluate all four unconditional heads with score $H(n_{\rm true},k)/8$, and all six splits with all sixteen ordered head pairs with score $H(n_{j0},k_0)H(n_{j1},k_1)/192$. These priors allocate half the mass to the four unconditional models and half to the 96 split models. They penalize the extra search while permitting an exhaustive fit over the grammar. Choose the largest score. On an exact tie prefer true, then smallest feature index, then smallest label tuple in branch order 0,1. Use exact rational comparison as the reference for near-tie fixtures. All models and count slots exist from initialization. Selection changes only a finite selector. Between selections predict from the selected row and its current counts. Top-1 ties follow the common lowest-label rule.
+
+**Conformance and evaluation.** Four fit observations with label 2 in a row naming $k=2$ give the vector $(1,1,5,1,1)/9$. An unvisited row gives the uniform forecast. For a fixture with eight occurrences of $(f_0=0,d=1)$ and eight of $(f_0=1,d=2)$ under one opcode, all other bits constant, the selected model must be feature 0 with heads (1,2). Replacing every token by a fresh token has no effect. Counts and selectors stay fixed through inner and frozen blocks. Adaptive evaluation restores the same trained checkpoint and updates only on its fit episodes, after scoring. The fixed-bank algorithm uses the common process, time, observation, message and storage limits. Count its selection work, bytes, and elapsed time. The ART-specific topology quotas apply to the ECN data structures they bound. B4 has no access to learner or evaluator traces from other methods.
+
 ## Limits of interpretation
 
 Full observability, fixed arity and one edit per stimulus make edit attribution identifiable. Diff uniqueness fails for aliasing roles or multiple simultaneous edits. Unknown input features, latent identity resolution, cascading propagation and continuous outcomes need a different schema and scoring rule. Neither mixture credit nor selection proves causal attribution. Whether the proposed procedure learns useful templates is H01.

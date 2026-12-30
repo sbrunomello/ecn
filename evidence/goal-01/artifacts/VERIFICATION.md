@@ -5,7 +5,7 @@ From the root of the checkout, use Python 3 and PowerShell for the documentation
 ~~~python
 from fractions import Fraction as F
 from hashlib import sha256
-from math import comb, isclose
+from math import comb, factorial, isclose
 from pathlib import Path
 import re
 import subprocess
@@ -55,9 +55,43 @@ p = [F(1,25) + F(4,5)*value for value in q]
 assert sum(p) == 1 and p[3] == F(23,75) and p[4] == F(29,225)
 assert F(1,25)/p[3] == F(3,23) and F(4,15)/p[3] == F(20,23)
 assert (8-4)/256 == 0.015625
-tail = sum(comb(32,k) for k in range(10))/2**32
-assert isclose(tail, 0.010030803503468633) and 4*tail < 0.05
-assert sum(comb(32,k) for k in range(11))/2**32 > 0.0125
+tail9 = F(sum(comb(32,k) for k in range(9)), 2**32)
+tail10 = tail9 + F(comb(32,9), 2**32)
+assert tail9 < F(1,100) < tail10 and isclose(float(tail9), 0.0035001833457499743)
+assert F(sum(comb(32,k) for k in range(24,33)), 2**32) == tail9
+assert 1 - 5*tail9 > F(95,100) and 5*tail10 > F(5,100)
+margin = F(1,20)
+assert sorted([margin]*8 + [2*margin]*24)[8] > margin
+assert sorted([margin]*9 + [2*margin]*23)[8] == margin
+
+# Exact arithmetic oracle for the single illustrative B4 selection fixture.
+def fixture_evidence(row, head):
+    a, b = row[0], row[head]
+    n = sum(row)
+    c = n-a-b
+    return F(12*factorial(a)*factorial(b)*factorial(c+2),
+             3**c * factorial(n+4))
+zero = (0,0,0,0,0)
+left, right, whole = (0,8,0,0,0), (0,0,8,0,0), (0,8,8,0,0)
+heads = range(1,5)
+scores_b4 = {(-1,k): fixture_evidence(whole,k)/8 for k in heads}
+for j in range(6):
+    a,b = (left,right) if j==0 else (whole,zero)
+    for h in heads:
+        for k in heads:
+            scores_b4[j,h,k] = fixture_evidence(a,h)*fixture_evidence(b,k)/192
+assert len(scores_b4)==100 and F(4,8)+F(96,192)==1
+assert [k for k,v in scores_b4.items() if v==max(scores_b4.values())] == [(0,1,2)]
+assert fixture_evidence(zero,1)==1 and sum([F(1,9)]*4+[F(5,9)])==1
+assert 8*13*5==520
+
+worlds, logical, physical = 4+32, 11, 10
+micro, rename = 4*3*2*2, 4
+jobs = worlds*physical+micro+rename
+assert (worlds*logical, worlds*physical, micro, jobs)==(396,360,48,412)
+assert jobs+24==436 and jobs+4==416 and 2*416+8==840
+assert ((worlds*physical+rename)*8 + micro*2 + 8*60)==58*60+8
+assert F((worlds*physical+rename)*64 + micro*8,1024)+1==F(193,8)
 assert 32*8*32 == 8192 and 64*32 == 2048
 golden = sha256(bytes(32) + b"rules" + bytes(9)).digest()
 assert golden.hex() == "334e1cda558c291b3629e15d77afde76d0de7a9cd833a580c2dbf1de36c58a05"
@@ -70,7 +104,7 @@ assert scores((4,3,2,1)) == [26,25,24,18]
 assert scores((3,3,3,1))[:2] == [24,26]
 trace = (spec / "TRACEABILITY.md").read_text(encoding="utf-8")
 assert all(f"H{i:02d}" in trace for i in range(1,7))
-print("Mixture, credit, gate, schedule, seed fixture, ADR and exact sign bound: pass")
+print("Reference arithmetic, B4 fixture, five-way exact bounds, resource ledger and ADR: pass")
 ~~~
 
 Extract and execute the block from the repository root:
