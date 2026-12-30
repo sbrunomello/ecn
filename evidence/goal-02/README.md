@@ -20,3 +20,5 @@ Development record for E01 v2. Conformance fixtures are synthetic. The owner app
 12. All 74 tests passed in 162.269 seconds with ResourceWarning treated as an error. Ruff and the offline wheel build passed. The [test log](tests.txt) and [environment](environment.lock) identify the checks and build.
 
 13. Recorded the [D: host survey](d-preflight.json), [full-schedule public ECN measurements](d-ecn.json) and [storage decision](../../specs/goal-02/PILOT_STORAGE.md). The two copies share a physical disk. The restricted seed table, raw data, checkpoints and archives stay on D:. Only public commitments, small summaries and derived evidence belong in Git.
+
+14. Verified [B4](d-b4.json) and published the [pilot build](pilot-build.json), [admission survey](pilot-admission.json) and [SHA-256 commitment](pilot-commitment.sha256) before constructing any pilot world. The private table contains the four pilot masters in draw order. The archived copy is accessible only to the evaluator and authorized custodians.
