@@ -94,7 +94,9 @@ def smoke(method, output=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["smoke", "pilot", "confirm"])
+    parser.add_argument(
+        "command", choices=["smoke", "process-smoke", "pilot", "confirm"]
+    )
     parser.add_argument("--method", default="ECN")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--manifest", type=Path)
@@ -103,9 +105,33 @@ def main():
     if args.command == "confirm":
         parser.error("confirmation requires a separate owner-approved goal")
     if args.command == "pilot":
+        from .evaluator.preflight import canary
+
+        if not canary():
+            parser.error(
+                "pilot blocked: learner could read the synthetic private canary"
+            )
         parser.error(
             "pilot blocked pending approved host, verified OS isolation, supervisor and archives"
         )
+    if args.command == "process-smoke":
+        from .evaluator.job import run_job, small_schedule
+        from .evaluator.supervisor import package
+
+        if not args.output:
+            parser.error("process-smoke requires a new --output directory")
+        args.output.mkdir(parents=True)
+        worker = args.output / "worker.pyz"
+        package(worker)
+        result = run_job(
+            worker,
+            args.method,
+            bytes([21]) * 32,
+            small_schedule(),
+            args.output / args.method,
+        )
+        print(encode(dict(cohort="conformance", result=result)).decode(), end="")
+        return
     if args.output:
         args.output.mkdir(parents=True)
     summary = encode(

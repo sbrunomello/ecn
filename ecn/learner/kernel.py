@@ -18,6 +18,7 @@ class Kernel:
         self.forecast = None
         self.paired = None
         self.credit = None
+        self.graph_reads = 0
         self.method = method
         self.phase = phase
         self.graph = None
@@ -36,6 +37,11 @@ class Kernel:
     def row(self, label):
         msg = self.pending
         pair = msg["actor"], msg["target"]
+        self.graph_reads += (
+            len(self.graph.vertices) + len(self.graph.edges)
+            if self.method == "A2"
+            else 4
+        )
         return Row(
             msg["opcode"],
             self.graph.features(*pair, scan=self.method == "A2"),
@@ -68,7 +74,7 @@ class Kernel:
     def receive(self, raw):
         msg = decode(raw)
         kind = msg["kind"]
-        if self.last and self.last[0] == msg:
+        if self.last and encode(self.last[0]) == encode(msg):
             return encode(self.last[1])
         base = dict(version=1, episode=msg["episode"])
         if kind == "reset":
@@ -172,6 +178,7 @@ class Kernel:
                 state=self.state(),
                 audit=self.model.audit,
                 work=self.model.work,
+                graph_reads=self.graph_reads,
                 shadow_work=self.model.shadow.work
                 if isinstance(self.model, Model) and self.model.shadow
                 else None,
@@ -188,6 +195,7 @@ class Kernel:
         kernel.last = state["last"]
         kernel.version = state["knowledge"]
         kernel.block = state["block"]
+        kernel.graph_reads = state.get("graph_reads", 0)
         model = kernel.model
         data = state["state"]
         model.audit = state["audit"]
@@ -221,7 +229,9 @@ class Kernel:
             kernel.graph.revision = revision
         if kernel.pending and isinstance(model, Model):
             saved_work = model.work.copy()
+            saved_reads = kernel.graph_reads
             row = kernel.row(0)
+            kernel.graph_reads = saved_reads
             kernel.forecast = model.predict(row)
             model.work = saved_work
             require(kernel.forecast[0] == kernel.last[1]["probabilities"])

@@ -14,8 +14,10 @@ def append(log, record):
         os.fsync(log.fileno())
 
 
-def episode(world, phase, index, exchange, log, shadow=None, **options):
+def episode(world, phase, index, exchange, log, shadow=None, split=None, **options):
     reset, events = world.start(phase, index, **options)
+    if split:
+        split(reset)
     append(log, reset)
     exchange(encode(reset))
     for step in range(32):

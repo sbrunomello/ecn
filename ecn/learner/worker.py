@@ -1,9 +1,61 @@
 """Pipe endpoint. Launch only under the external supervisor for experiments."""
 
+import json
 import sys
 
 from .kernel import Kernel
-from .wire import MAX_LINE
+from .wire import MAX_LINE, decode, encode, require, unique
+
+FRAME_LIMIT = 8 << 20
+
+
+def read_frame():
+    raw = sys.stdin.buffer.readline(FRAME_LIMIT + 1)
+    if not raw:
+        return None
+    require(len(raw) <= FRAME_LIMIT and raw.endswith(b"\n"))
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def send_frame(record):
+    raw = encode(record)
+    require(len(raw) <= FRAME_LIMIT)
+    sys.stdout.buffer.write(raw)
+    sys.stdout.buffer.flush()
+
+
+def framed():
+    try:
+        init = read_frame()
+        require(init.keys() == {"method", "phase", "checkpoint"})
+        if init["checkpoint"] is None:
+            kernel = Kernel(init["method"], init["phase"])
+        else:
+            kernel = Kernel.restore(init["checkpoint"])
+            require(kernel.method == init["method"])
+            if kernel.phase != init["phase"]:
+                kernel.set_phase(init["phase"])
+        send_frame({"ready": True})
+        while (frame := read_frame()) is not None:
+            if frame == {"checkpoint": True}:
+                send_frame({"checkpoint": kernel.checkpoint().decode()})
+                continue
+            require(frame.keys() == {"message"})
+            raw = frame["message"].encode()
+            kind = decode(raw)["kind"]
+            response = kernel.receive(raw)
+            audit = {}
+            if kind == "stimulus" and kernel.paired:
+                audit["shadow"] = kernel.paired[1]
+            if kind == "stimulus" and kernel.forecast:
+                audit["components"] = list(kernel.forecast[1].items())
+            if kind == "observed" and kernel.credit:
+                audit["credit"] = list(kernel.credit.items())
+            send_frame(dict(message=response.decode(), audit=audit))
+        require(kernel.closed)
+    except ValueError, KeyError, TypeError:
+        send_frame({"error": "invalid transaction"})
+        raise SystemExit(1)
 
 
 def main():

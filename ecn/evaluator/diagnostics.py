@@ -1,9 +1,85 @@
 """Offline diagnostics and resource arithmetic for sealed inputs."""
 
 from statistics import mean
+from hashlib import sha256
+from io import BytesIO
+import json
+from time import monotonic
+from ecn.learner.wire import encode, require
+from .session import episode
+from .supervisor import Worker
+from .world import World
 from math import isfinite, log2
 from .world import Stream
 from .budget import ledger
+
+
+def locality(package, master, trained, plan):
+    """Pair identical micro episodes in the prescribed alternating execution order."""
+    original = json.loads(trained)
+    require(original["method"] == "ECN" and original["closed"])
+    states = {}
+    logs = {}
+    resources = {}
+    worlds = {method: World(master) for method in ("ECN", "A2")}
+    for method in worlds:
+        states[method] = encode(dict(original, method=method))
+        logs[method] = BytesIO()
+        resources[method] = dict(
+            learner_cpu=0.0, learner_wall=0.0, learner_rss=0, elapsed=0.0
+        )
+    cell = None
+    for index, size, denominator, order in plan:
+        if cell is None:
+            cell = size, denominator
+        require(
+            cell == (size, denominator)
+            and order == ("ECN", "A2")[:: 1 if index % 2 == 0 else -1]
+        )
+        for method in order:
+            usage = resources[method]
+            start = monotonic()
+            with Worker(
+                package,
+                method,
+                "frozen",
+                states[method],
+                seconds=1800 - usage["learner_wall"],
+            ) as worker:
+                episode(
+                    worlds[method],
+                    "micro",
+                    index,
+                    worker.exchange,
+                    logs[method],
+                    size=size,
+                    denominator=denominator,
+                )
+                states[method] = worker.checkpoint()
+            usage["elapsed"] += monotonic() - start
+            usage["learner_wall"] += worker.usage["learner_wall"]
+            usage["learner_cpu"] += worker.usage.get("learner_cpu", 0)
+            usage["learner_rss"] = max(
+                usage["learner_rss"], worker.usage.get("learner_rss", 0)
+            )
+        require(logs["ECN"].getvalue() == logs["A2"].getvalue(), "micro scan mismatch")
+    require(cell is not None, "empty micro cell")
+    results = []
+    for method, state in states.items():
+        final = json.loads(state)
+        require(final["state"] == original["state"], "micro learning")
+        trace = logs[method].getvalue()
+        results.append(
+            dict(
+                method=method,
+                events=len(trace.splitlines()) // 130 * 32,
+                graph_reads=final["graph_reads"] - original.get("graph_reads", 0),
+                trace_sha256=sha256(trace).hexdigest(),
+                bytes=len(trace),
+                **resources[method],
+            )
+        )
+    return results
 
 
 def shuffled_loss(master, forecasts, labels):

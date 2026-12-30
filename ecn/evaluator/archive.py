@@ -47,3 +47,46 @@ def archive(raw, paths, name):
             os.fsync(handle.fileno())
         restore(path, record)
     return record
+
+
+def archive_file(source, paths, chunk_size=4 << 20):
+    if not 0 < chunk_size <= 4 << 20:
+        raise ValueError("invalid chunk size")
+    chunks = []
+    total = 0
+    original = sha256()
+    with source.open("rb") as handle:
+        while raw := handle.read(chunk_size):
+            original.update(raw)
+            name = f"{source.name}.{len(chunks):06d}"
+            record = archive(raw, paths, name)
+            chunks.append(dict(record, offset=total))
+            total += len(raw)
+    return dict(
+        name=source.name,
+        raw_bytes=total,
+        raw_sha256=original.hexdigest(),
+        stored_bytes=sum(c["stored_bytes"] for c in chunks),
+        chunks=chunks,
+    )
+
+
+def restore_file(directory, manifest, output):
+    original = sha256()
+    total = 0
+    with output.open("xb") as handle:
+        for i, record in enumerate(manifest["chunks"]):
+            expected = f"{manifest['name']}.{i:06d}"
+            if record["offset"] != total or record["name"] != expected:
+                raise ValueError("invalid chunk order")
+            raw = restore(directory, record)
+            handle.write(raw)
+            original.update(raw)
+            total += len(raw)
+        if (
+            total != manifest["raw_bytes"]
+            or original.hexdigest() != manifest["raw_sha256"]
+        ):
+            raise ValueError("restored file mismatch")
+        handle.flush()
+        os.fsync(handle.fileno())
