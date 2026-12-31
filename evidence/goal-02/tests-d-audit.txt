@@ -1,0 +1,11 @@
+test_b4_selection_replay (test_audit.Audit.test_b4_selection_replay) ... ok
+test_checkpoint_cursor (test_audit.Audit.test_checkpoint_cursor) ... ok
+test_ledger (test_audit.Audit.test_ledger) ... ok
+test_restore_each_replica (test_audit.Audit.test_restore_each_replica) ... ok
+test_split_forgery (test_audit.Audit.test_split_forgery) ... ok
+test_verify (test_audit.Audit.test_verify) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 13.822s
+
+OK

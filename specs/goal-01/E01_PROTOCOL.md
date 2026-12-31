@@ -66,6 +66,8 @@ Locality microbenchmark uses all four pilot worlds, a frozen full-model checkpoi
 
 ## Whole-program resource ledger and owner gate
 
+**Operational amendment v2.1 · Goal 02 pilot only.** The owner approved [storage decision 1](../goal-02/PILOT_STORAGE.md) on 2026-12-30. For the exploratory pilot the two verified replicas share one physical disk on D:. Use the specified 16 GiB per replica and 8 GiB staging with aggregate free-space checks and per-job stops. Both copies are vulnerable to the same disk failure. This explicit exception supersedes the independent mirror requirement for this pilot. The whole-program sizing model below still governs later budgeting. The confirmation gate requires its own authorization.
+
 Schedule one job at a time. A main job includes fit, inner, frozen and adaptive phases. A0 reuses the verified B1 trace under an explicit alias. The equality fixture is a preflight obligation. Preserve separate logical result rows pointing to the same physical job. The following ceilings are a capacity calculation for one version of E01, with no retries or replacement worlds.
 
 | Work package | Logical comparisons or diagnostics | Physical jobs | Maximum job CPU hours / serial wall hours / raw GiB |

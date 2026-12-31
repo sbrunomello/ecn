@@ -1,0 +1,15 @@
+CPython 3.14.6 c63aec6 MSC v.1944 AMD64
+Windows 10 Pro 10.0.19045
+python.exe sha256 03168c01b7b7491423350e82c26fee71f35b43694d1319d3c668bda6903a0c38
+python314.dll sha256 fde89cdb5c2d08ae65de7ef4abca1876c93ba3796002f5ac0bf7e4d4f5a94da0
+Runtime standard library only (-S)
+Build pip==26.2.1 setuptools==83.0.0 wheel==0.47.0
+Lint ruff==0.15.21
+Development wheel sha256 34ae5a6c243544b835c1a5ce49917a373d87739ae12763c97658d97cdd4a4158
+Development wheel at 6d3c2c1 sha256 eca79d559dc9b09b727703320a146e42727c4380101c63020486becc4a4d8c6c
+
+Development wheel with recovery and replica audit sha256 8c7d7f6ad1e12e0d17831595ef172ea3152f964fa0d788ca07a9bc09fd1b176d
+
+D: pilot wheel sha256 6a7ebde03a4b1cc83b32c6e7a3b4cdaf25fb267e0fdf5309fc9c2398d29b7863
+
+Pilot wheel with interleaved B4 verification and deterministic ZIP sha256 571dfe87ccb9563625a6cd7ba7be43de4941cec06fb75dc6152d5ef7b61e8eb5
