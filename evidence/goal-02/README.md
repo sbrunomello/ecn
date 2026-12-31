@@ -1,6 +1,6 @@
 # Goal 02 evidence
 
-Development record for E01 v2. Conformance fixtures are synthetic. The owner approved the Windows host and the shared-disk pilot on 2026-12-30. The [storage decision](../../specs/goal-02/PILOT_STORAGE.md) governs the four-world run.
+**Pilot complete.** See the [four-world report](PILOT.md), [terminal ledger](pilot/executions.jsonl), [pilot results](pilot-results.json) and [projections](pilot/projections.json). The development record below preserves the earlier checks and failures. Conformance fixtures are synthetic. The owner approved the Windows host and the shared-disk pilot on 2026-12-30. The [storage decision](../../specs/goal-02/PILOT_STORAGE.md) governs the four-world run.
 
 ## Timeline
 
@@ -22,3 +22,9 @@ Development record for E01 v2. Conformance fixtures are synthetic. The owner app
 13. Recorded the [D: host survey](d-preflight.json), [full-schedule public ECN measurements](d-ecn.json) and [storage decision](../../specs/goal-02/PILOT_STORAGE.md). The two copies share a physical disk. The restricted seed table, raw data, checkpoints and archives stay on D:. Only public commitments, small summaries and derived evidence belong in Git.
 
 14. Verified [B4](d-b4.json) and published the [pilot build](pilot-build.json), [admission survey](pilot-admission.json) and [SHA-256 commitment](pilot-commitment.sha256) before constructing any pilot world. The private table contains the four pilot masters in draw order. The archived copy is accessible only to the evaluator and authorized custodians.
+
+15. The evaluator started the serial pilot with run ID `e01-1c2958fd08454f62b59c7cf80eaba610`. The two archive directories use that same ID. The [planned ledger](executions.jsonl) is the pre-run template. The terminal ledger supersedes it when the coordinator finishes.
+
+16. Completed all 92 jobs, 96 logical rows and the offline review. The [final preflight](pilot/preflight.json), [progress record](pilot/progress.jsonl), [terminal ledger](pilot/executions.jsonl), [summary](pilot/summary.json), [paired review](pilot/analysis.json) and [projection](pilot/projections.json) are public. Verified 29,809 stored public entries in each replica against [the inventory commitment](pilot/inventory.sha256). Regenerated all eleven PNGs and six chart inputs from the verified records. The [pilot report](PILOT.md) explains the results and limits.
+
+17. The [final suite](tests-final.txt) passed 76 tests in 195.435 seconds on the registered code. Ruff passed on the runtime, tests and public summary script. All 30 pinned source digests matched.

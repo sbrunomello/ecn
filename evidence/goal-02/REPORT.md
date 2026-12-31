@@ -1,4 +1,6 @@
-# Partial delivery · E01 v2
+# Development record · E01 v2
+
+The [E01 v2.1 pilot report](PILOT.md) supersedes this historical development record. Pilot results are separate from the conformance examples below.
 
 ## Conformance only
 

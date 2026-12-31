@@ -17,13 +17,13 @@ See [Goal 01 tasks](../goal-01/TASKS.md) for the original dependency graph. A ta
 
 ## Executable verification
 
-| Tasks | Development checks | Outstanding gate |
+| Tasks | Development checks | Pilot evidence |
 | --- | --- | --- |
-| T00 T04 | test_launch, test_supervisor, test_isolation | Owner manifest and reserved host preflight |
-| T01 T02 | test_contract, test_sequence, test_process | Full invalid-message matrix |
-| T03 | test_storage, test_job, test_sequence | Four private masters and split audit |
-| T05 T06 | test_model, test_integration | Pilot observations and lineage |
-| T07 | test_runner, test_job, test_supervisor | Full crash boundary matrix |
-| T08 | test_controls, test_integration, test_locality, test_program | All pilot controls and diagnostic jobs |
-| T09 | test_evidence, test_storage, test_audit, test_figures, test_program | Two verified replicas under the approved shared-disk allocation and complete replay |
-| T10 | test_program, test_locality, test_launch | Execute the 92 jobs and generate the pilot report |
+| T00 T04 | test_launch, test_supervisor, test_isolation | [Approved D: placement and preflight](../../evidence/goal-02/pilot/preflight.json) |
+| T01 T02 | test_contract, test_sequence, test_process | [Contract and rejection tests](../../evidence/goal-02/tests-d.txt) |
+| T03 | test_storage, test_job, test_sequence | [Commitment](../../evidence/goal-02/pilot-commitment.sha256) and [split fingerprints](../../evidence/goal-02/pilot/summary.json) |
+| T05 T06 | test_model, test_integration | [Lineage and credit](../../evidence/goal-02/pilot/analysis.json) |
+| T07 | test_runner, test_job, test_supervisor | [Recovery fixtures](../../evidence/goal-02/tests-d.txt) and verified episode snapshots |
+| T08 | test_controls, test_integration, test_locality, test_program | [Controls](../../evidence/goal-02/PILOT.md) and [ledger](../../evidence/goal-02/pilot/executions.jsonl) |
+| T09 | test_evidence, test_storage, test_audit, test_figures, test_program | [Inventory](../../evidence/goal-02/pilot/inventory.sha256) and [reproduction](../../evidence/goal-02/REPRODUCTION.md) |
+| T10 | test_program, test_locality, test_launch | [Four-world pilot](../../evidence/goal-02/PILOT.md) |

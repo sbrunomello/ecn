@@ -136,7 +136,7 @@ py -3.14 -S -m ecn.analysis reproduce --run-dir $run --archives $primary $mirror
 
 ## D: operational amendment
 
-The [approved layout](../../specs/goal-02/PILOT_STORAGE.md) supersedes the development layout for this pilot. The evaluator uses D: for scratch and the manifest in D:\ECN-private. The registered seed path and commitment belong to the unique pilot. The command below is the original execution entry point. Use the public analysis command above for verification after completion.
+The [approved layout](../../specs/goal-02/PILOT_STORAGE.md) supersedes the development layout for this pilot. The evaluator uses D: for scratch and the manifest in D:\ECN-private. The registered seed path and commitment belong to the unique pilot. The command below is the original execution entry point for a new authorized run. For this completed pilot, use the offline commands below. Use the public analysis command above for verification after completion.
 
 ```powershell
 $env:TEMP = 'D:\ECN-staging'
@@ -146,3 +146,47 @@ py -3.14 -m ecn.runner pilot --config configs/e01-v2.json --manifest D:\ECN-priv
 ```
 
 The execution log includes per-event work and timing in a separate work.jsonl. It is excluded from semantic trace comparisons. Digitally verify each ordered archive manifest and every stored and decoded SHA-256 digest. The two copies are logical replicas on the same disk.
+
+## Completed pilot · offline review
+
+Use the registered build and the original directories. The following commands only read the archived evidence and create fresh analysis output. Keep the seed table in the restricted directories. The public inventory excludes the private files. Verify the two seed tables against the published SHA-256 commitment separately as an authorized evaluator.
+
+```powershell
+$id = 'e01-1c2958fd08454f62b59c7cf80eaba610'
+$run = Join-Path D:\ECN-staging $id
+$primary = Join-Path D:\ECN-archive $id
+$mirror = Join-Path D:\ECN-backup $id
+$scratch = 'D:\ECN-staging'
+py -3.14 -S -m ecn.analysis reproduce --run-dir $run --archives $primary $mirror --scratch $scratch > D:\ECN-staging\review.json
+py -3.14 -S evidence/goal-02/pilot_report.py $run $primary $mirror D:\ECN-staging\results.json
+Get-FileHash $primary\inventory.json,$mirror\inventory.json
+```
+
+The independent review verifies both copies and recalculates the public analysis without invoking a learner. Compare the JSON values with [analysis](pilot/analysis.json) and [results](pilot-results.json). Compare both inventory digests with [the public commitment](pilot/inventory.sha256). The published preflight omits the machine name. The private seeds are excluded from the public review.
+
+Run the following from the project root with the plotting lock. The script restores each ECN job from the primary copy into a fresh staging directory and checks all chart files against the original bytes.
+
+```python
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from ecn.figures import chronology, locality_plot, plots
+from ecn.evaluator.program import restore_job
+
+base = Path("evidence/goal-02/pilot")
+archive = Path(r"D:\ECN-archive\e01-1c2958fd08454f62b59c7cf80eaba610")
+with TemporaryDirectory(dir=r"D:\ECN-staging") as scratch:
+    root = Path(scratch)
+    figures = root / "figures"
+    plots(json.loads((base / "summary.json").read_bytes())["worlds"], figures, "pilot")
+    cells = json.loads((base / "figures/locality.json").read_bytes())
+    locality_plot(cells["worlds"], figures, "pilot")
+    for i in range(4):
+        with TemporaryDirectory(dir=root) as temporary:
+            restored = Path(temporary) / "ECN"
+            restore_job(archive / f"pilot/{i}/ECN", restored)
+            chronology(restored, figures / str(i), "pilot")
+    for path in (base / "figures").rglob("*"):
+        if path.is_file():
+            assert (root / path.relative_to(base)).read_bytes() == path.read_bytes()
+```

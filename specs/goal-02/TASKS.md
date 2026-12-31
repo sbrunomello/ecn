@@ -3,13 +3,13 @@
 - [x] T00 Pin development build, record owner host and enforcement decision.
 - [x] T01 Public schema and rejection tests.
 - [x] T02 Graph and independent oracle.
-- [ ] T03 Generator, split fingerprints and commitment. Synthetic manifest tests pass. Pilot commitment awaits preflight.
-- [ ] T04 Sequencing, process isolation and budgets. The restricted worker passed the four-path D: probe. Final pilot accounting pending.
+- [x] T03 Generator, split fingerprints and commitment. The four-master commitment is public. The evaluator verified every main split and checkpoint cursor.
+- [x] T04 Sequencing, process isolation and budgets. The restricted worker passed the four-path D: probe. The 92 jobs remained within the recorded time, memory and evidence ceilings.
 - [x] T05 Prediction and fractional learning.
 - [x] T06 Bounded genesis and ranking.
-- [ ] T07 Prospective gate, phase permissions and recovery. Pending forecast, acknowledged tail, phase transitions and interrupted promotion verified on fixtures. Pilot recovery remains unexercised.
-- [ ] T08 Comparators and controls. All methods passed the restricted fixture. The four-world controls remain pending.
-- [ ] T09 Evidence, independent analysis, ledger and verified archives. Both temporary replicas and separate disk probes passed. Approved storage and complete pilot replay pending.
-- [ ] T10 Pilot, locality, rename, shuffle, figures and measured projections. Six development cells passed trace parity. No pilot job has started.
+- [x] T07 Prospective gate, phase permissions and recovery. Pending forecast, acknowledged tail, phase transitions and interrupted promotion verified on fixtures. No pilot interruption required recovery.
+- [x] T08 Comparators and controls. All methods passed the restricted fixture. All four worlds passed the required control checks.
+- [x] T09 Evidence, independent analysis, ledger and verified archives. The approved D: replicas passed preflight. Both copies passed decoding, score replay and inventory checks.
+- [x] T10 Pilot, locality, rename, shuffle, figures and measured projections. The 92-job pilot completed. The report includes all diagnostics, figures and projections.
 
-See [evidence](../../evidence/goal-02/README.md) for partial progress and failures.
+See [evidence](../../evidence/goal-02/README.md) for results, development failures and limitations.

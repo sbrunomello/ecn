@@ -6,11 +6,13 @@ Acceptance requires all engineering checks, a complete 92-job pilot with indepen
 
 ## Decisions and unresolved items
 
-- O2 development pin CPython 3.14.6 Windows x64, standard library, isolated imports, setuptools wheel. Provisional packaging and paths. The pilot host and OS enforcement remain owner decisions.
+- O2 pilot pin CPython 3.14.6 Windows x64, standard library, isolated imports, setuptools wheel and AppContainer. The owner selected the current Windows 10 Pro host and the D: layout on 2026-12-30.
 - Use the wire prose for reset/end without step, one outstanding stimulus, and observed edits as an array of tagged tuples. Phase is external. Checkpoint versions count committed learning transactions. Use sorted JSON and explicit ordered arrays for tuple keys. Test recovery by replay from a stable prefix. A process pipe alone provides sequencing, while an OS sandbox must enforce access restrictions.
 - A3 commits at the end of the inner block, with the predecessor serving the entire block. A4 retains the structural gate with zero counts. A1 uses literal pairs. The rename diagnostic applies to full ECN. Use fixed fit/inner blocks of 256, independent evaluation clones and no early stop.
 - O3 requires separate owner approval after pilot. O4 and O5 remain deferred. No changes to the theory, selection thresholds or statistical family.
 - Pilot requires approved host, isolation proof and the [owner-approved D: layout](PILOT_STORAGE.md). Stop before seed creation until verified. Confirmation requires a new authorization and freeze.
+
+The [pilot report](../../evidence/goal-02/PILOT.md) records the completed run. Operational proposals in the historical increments below predate the v2.1 storage amendment. The amendment governs the actual pilot.
 
 ## Process conformance increment
 
